@@ -23,7 +23,7 @@ export default function Showcase() {
       const snap = await getDocs(collection(db, "projects"))
       const completed = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
-        .filter(p => p.status === "Completed" && p.thumbnail)
+        .filter(p => p.status === "Completed" && p.thumbnail && !p.portfolioOnly)
         .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt))
       setProjects(completed)
       setTypes([...new Set(completed.map(p => p.type).filter(Boolean))])
