@@ -29,8 +29,8 @@ export default function ProjectsTab({ projects, members, fetchAll }) {
   const [deliveringProject, setDeliveringProject] = useState(null)
   const [copiedReview, setCopiedReview] = useState(null)
 
-  const pending = projects.filter(p => !p.approved)
-  const active = projects.filter(p => p.approved)
+  const pending = projects.filter(p => !p.approved && !p.portfolioOnly)
+  const active = projects.filter(p => p.approved && !p.portfolioOnly)
   const completed = active.filter(p => p.status === "Completed" && !p.delivered)
   const delivered = active.filter(p => p.delivered)
 

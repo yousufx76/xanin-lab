@@ -459,7 +459,7 @@ function AdminView({ user }) {
         getDocs(collection(db, "team")),
         getDocs(collection(db, "clients")),
       ])
-      const projects = pSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const projects = pSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.portfolioOnly)
       projects.sort((a, b) => {
         if (!a.approved && b.approved) return -1
         if (a.approved && !b.approved) return 1
