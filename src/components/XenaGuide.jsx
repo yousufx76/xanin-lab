@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import { X } from "lucide-react"
 
 import xenaCurious from "../assets/curious.png"
 import xenaHappy from "../assets/welcome.png"
@@ -17,21 +18,21 @@ import xenaStrict from "../assets/strict.png"
 import xenaSerious from "../assets/serious.png"
 
 export const XENA_MOODS = {
-  curious:     xenaCurious,
-  happy:       xenaHappy,
-  welcome:     xenaHappy,
-  celebrate:   xenaCelebrate,
-  party:       xenaParty,
-  focused:     xenaFocused,
-  loading:     xenaLoading,
-  sadcrying:   xenaSadcrying,
+  curious:      xenaCurious,
+  happy:        xenaHappy,
+  welcome:      xenaHappy,
+  celebrate:    xenaCelebrate,
+  party:        xenaParty,
+  focused:      xenaFocused,
+  loading:      xenaLoading,
+  sadcrying:    xenaSadcrying,
   disappointed: xenaDisappointed,
-  worried:     xenaWorried,
-  shocked:     xenaShocked,
-  surprised:   xenaSurprised,
-  sleepy:      xenaSleepy,
-  strict:      xenaStrict,
-  serious:     xenaSerious,
+  worried:      xenaWorried,
+  shocked:      xenaShocked,
+  surprised:    xenaSurprised,
+  sleepy:       xenaSleepy,
+  strict:       xenaStrict,
+  serious:      xenaSerious,
 }
 
 export default function XenaGuide({ mood = "curious", message, detail }) {
@@ -67,7 +68,7 @@ export default function XenaGuide({ mood = "curious", message, detail }) {
   return (
     <div data-xena-guide className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
 
-      {/* Auto bubble — shows on page load briefly */}
+      {/* Auto bubble */}
       <AnimatePresence>
         {bubble && !open && (
           <motion.div
@@ -75,28 +76,17 @@ export default function XenaGuide({ mood = "curious", message, detail }) {
             animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
             exit={{ opacity: 0, y: 6, scale: 0.94 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="max-w-[220px] rounded-2xl px-4 py-3 relative"
-            style={{
-              background: "rgba(10,10,20,0.95)",
-              border: "1px solid rgba(99,102,241,0.2)",
-              boxShadow: "0 4px 24px rgba(0,0,0,0.4), 0 0 0 1px rgba(99,102,241,0.05)",
-            }}
+            className="max-w-[220px] rounded-2xl px-4 py-3 relative bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border shadow-lg"
           >
             {/* Tail */}
-            <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45"
-              style={{
-                background: "rgba(10,10,20,0.95)",
-                border: "1px solid rgba(99,102,241,0.2)",
-                borderTop: "none",
-                borderLeft: "none",
-              }} />
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-1">// XENA</p>
-            <p className="text-gray-300 text-xs leading-relaxed">{message}</p>
+            <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border border-t-0 border-l-0" />
+            <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider mb-1">Xena</p>
+            <p className="text-xs text-lab-muted leading-relaxed">{message}</p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Detail panel — opens on click */}
+      {/* Detail panel */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -104,49 +94,36 @@ export default function XenaGuide({ mood = "curious", message, detail }) {
             animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ type: "spring", damping: 22, stiffness: 280 }}
-            className="w-72 rounded-2xl overflow-hidden relative"
-            style={{
-              background: "rgba(10,10,20,0.98)",
-              border: "1px solid rgba(99,102,241,0.2)",
-              boxShadow: "0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(99,102,241,0.05)",
-            }}
+            className="w-72 rounded-2xl overflow-hidden relative bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border shadow-xl"
           >
             {/* Tail */}
-            <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45"
-              style={{
-                background: "rgba(10,10,20,0.98)",
-                border: "1px solid rgba(99,102,241,0.2)",
-                borderTop: "none",
-                borderLeft: "none",
-              }} />
+            <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border border-t-0 border-l-0" />
 
             {/* Header */}
-            <div className="flex items-center gap-3 px-4 py-4"
-              style={{ borderBottom: "1px solid rgba(99,102,241,0.1)" }}>
+            <div className="flex items-center gap-3 px-4 py-4 border-b border-lab-border dark:border-lab-dark-border">
               <motion.img
                 key={mood}
                 initial={{ scale: 0.85, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 src={XENA_MOODS[mood]}
                 alt="XENA"
-                className="w-10 h-10 rounded-full flex-shrink-0 float"
-                style={{ border: "1px solid rgba(99,102,241,0.35)" }}
+                className="w-10 h-10 rounded-full flex-shrink-0 border-2 border-[#6366f1]/30"
               />
               <div className="flex-1 min-w-0">
-                <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest">// XENA GUIDE</p>
-                <p className="font-lab text-white text-sm tracking-wide font-bold">Lab Assistant</p>
+                <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider">Xena Guide</p>
+                <p className="text-sm font-bold text-lab-text dark:text-lab-dark-text">Lab Assistant</p>
               </div>
-              <button onClick={() => setOpen(false)}
-                className="font-mono-lab text-gray-600 hover:text-white transition text-xs flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg"
-                style={{ background: "rgba(255,255,255,0.04)" }}>
-                ✕
+              <button
+                onClick={() => setOpen(false)}
+                className="p-1.5 rounded-lg text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text hover:bg-lab-bg dark:hover:bg-lab-dark-bg transition flex-shrink-0">
+                <X size={13} />
               </button>
             </div>
 
             {/* Message */}
             <div className="px-4 py-4">
-              <p className="text-gray-300 text-sm leading-relaxed">
-                {detail || message || "Hi~ I'm XENA! I'm here to help you navigate XANIN LAB. 🐾"}
+              <p className="text-sm text-lab-muted leading-relaxed">
+                {detail || message || "Hi~ I'm XENA! I'm here to help you navigate XANIN LAB."}
               </p>
             </div>
           </motion.div>
@@ -159,7 +136,6 @@ export default function XenaGuide({ mood = "curious", message, detail }) {
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.94 }}
         className="relative"
-        style={{ filter: open ? "drop-shadow(0 0 12px rgba(99,102,241,0.4))" : "none" }}
       >
         <motion.img
           key={mood}
@@ -168,30 +144,25 @@ export default function XenaGuide({ mood = "curious", message, detail }) {
           transition={{ duration: 0.25 }}
           src={XENA_MOODS[mood]}
           alt="XENA"
-          className="w-12 h-12 rounded-full float"
+          className="w-12 h-12 rounded-full"
           style={{
-            border: open
-              ? "2px solid rgba(99,102,241,0.7)"
-              : "2px solid rgba(99,102,241,0.4)",
-            boxShadow: open
-              ? "0 0 24px rgba(99,102,241,0.3)"
-              : "0 0 12px rgba(99,102,241,0.15)",
+            border: open ? "2px solid rgba(99,102,241,0.7)" : "2px solid rgba(99,102,241,0.35)",
+            boxShadow: open ? "0 0 20px rgba(99,102,241,0.25)" : "0 0 10px rgba(99,102,241,0.1)",
             transition: "border-color 0.2s, box-shadow 0.2s",
           }}
         />
-        {/* Pulse dot */}
-        <div className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full pulse-dot"
-          style={{ background: "#6366f1", boxShadow: "0 0 6px rgba(99,102,241,0.6)" }} />
 
-        {/* Unread indicator — shows if bubble appeared but panel not opened */}
+        {/* Active pulse dot */}
+        <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#6366f1] animate-pulse" />
+
+        {/* Unread indicator */}
         <AnimatePresence>
           {!hasOpened && !bubble && message && (
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
-              className="absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full"
-              style={{ background: "#f59e0b", boxShadow: "0 0 6px rgba(245,158,11,0.6)" }}
+              className="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full bg-amber-400"
             />
           )}
         </AnimatePresence>

@@ -5,9 +5,9 @@ import { signOut, onAuthStateChanged } from "firebase/auth"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { getProjectIcon } from "../utils/projectIcon"
-import XenaGuide from "../components/XenaGuide"
 import ApproveModal from "../components/studio/ApproveModal"
 import DeliveredModal from "../components/DeliveredModal"
+import { Clock, CheckCircle, Layers, Users, AlertCircle, ChevronRight, Copy, Check } from "lucide-react"
 
 import xenaWelcome from "../assets/welcome.png"
 import xenaSleepy from "../assets/sleepy.png"
@@ -18,409 +18,333 @@ import xenaStrict from "../assets/strict.png"
 
 const ADMIN_EMAIL = "xaninstudio@gmail.com"
 
-// ─── Shared stat card ─────────────────────────────────────────────────────────
-function StatCard({ label, value, color }) {
+function LoadingScreen() {
   return (
-    <div className="rounded-2xl p-4 text-center"
-      style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(99,102,241,0.12)" }}>
-      <p className={`font-lab text-2xl font-bold ${color}`}>{value}</p>
-      <p className="font-mono-lab text-gray-600 text-xs tracking-widest mt-1">{label}</p>
+    <div className="min-h-screen flex items-center justify-center bg-lab-bg dark:bg-lab-dark-bg">
+      <div className="text-center">
+        <img src={xenaLoading} className="w-12 h-12 rounded-full mx-auto mb-4 animate-pulse"
+          style={{ border: "2px solid rgba(99,102,241,0.4)" }} />
+        <p className="text-sm text-gray-400">Loading...</p>
+      </div>
     </div>
   )
 }
 
-// ─── Page header ──────────────────────────────────────────────────────────────
-function PageHeader({ label, title, subtitle, xenaImg, accentColor = "bg-green-400", children }) {
+function StatCard({ label, value, color, icon: Icon }) {
   return (
-    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <div className="relative flex-shrink-0">
-            <img src={xenaImg} alt="XENA" className="w-14 h-14 rounded-full float"
-              style={{ border: "2px solid rgba(99,102,241,0.5)", boxShadow: "0 0 20px rgba(99,102,241,0.2)" }} />
-            <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full ${accentColor} pulse-dot`} />
-          </div>
-          <div>
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-0.5">{label}</p>
-            <h1 className="font-lab text-3xl sm:text-4xl font-bold text-white tracking-wide">{title}</h1>
-            {subtitle && <p className="font-mono-lab text-gray-600 text-xs mt-1 tracking-wide">{subtitle}</p>}
-          </div>
-        </div>
-        {children}
+    <div className="rounded-2xl p-5 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs text-lab-muted uppercase tracking-wider">{label}</p>
+        {Icon && <Icon size={15} className="text-lab-muted" />}
       </div>
-    </motion.div>
+      <p className={`text-2xl font-bold ${color}`}>{value}</p>
+    </div>
   )
 }
 
 // ─── Client View ──────────────────────────────────────────────────────────────
-function ClientView({ user, projects, handleLogout, clientProfile }) {
+function ClientView({ user, projects, clientProfile }) {
   const navigate = useNavigate()
   const [selectedProject, setSelectedProject] = useState(null)
 
   const approvedProjects = projects.filter(p => p.approved)
-  const pendingProjects  = projects.filter(p => !p.approved)
+  const pendingProjects = projects.filter(p => !p.approved)
   const completedProjects = approvedProjects.filter(p => p.status === "Completed")
   const activeProjects = approvedProjects.filter(p => p.status !== "Completed")
 
   return (
-    <div className="min-h-screen grid-bg px-4 sm:px-6 py-10 max-w-5xl mx-auto relative">
-      <div className="scan-line fixed inset-0 pointer-events-none h-40 w-full" />
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg p-6 md:p-8">
+      <div className="max-w-4xl mx-auto">
 
-      <PageHeader
-        label="// CLIENT PORTAL"
-        title="Your Projects"
-        subtitle={user?.email}
-        xenaImg={xenaWelcome}
-        accentColor="bg-green-400"
-      >
-        <button onClick={() => navigate("/profile")}
-          className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 transition-all hover:scale-105"
-          style={{ background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.3)" }}>
-          {clientProfile?.pfp
-            ? <img src={clientProfile.pfp} alt="profile" className="w-full h-full object-cover" />
-            : <span className="font-lab text-white text-sm">{user?.email?.[0]?.toUpperCase()}</span>}
-        </button>
-      </PageHeader>
-
-      {/* Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="grid grid-cols-3 gap-3 mb-8"
-      >
-        <StatCard label="TOTAL"     value={projects.length}         color="text-white"      />
-        <StatCard label="ACTIVE"    value={activeProjects.length}   color="text-[#6366f1]" />
-        <StatCard label="PENDING"   value={pendingProjects.length}  color="text-yellow-400" />
-      </motion.div>
-
-      {/* Empty state */}
-      {projects.length === 0 && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          className="rounded-2xl p-12 text-center"
-          style={{ background: "rgba(10,10,20,0.6)", border: "1px solid rgba(99,102,241,0.1)" }}>
-          <img src={xenaSleepy} alt="XENA" className="w-16 h-16 rounded-full mx-auto mb-4 float"
-            style={{ border: "1px solid rgba(99,102,241,0.3)" }} />
-          <p className="font-lab text-gray-400 tracking-wide text-lg mb-1">No projects yet~</p>
-          <p className="font-mono-lab text-gray-700 text-xs tracking-wide">
-            // Master Kaizo will add your project soon 🐾
-          </p>
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <div className="flex items-center gap-4">
+            <img src={xenaWelcome} className="w-10 h-10 rounded-full flex-shrink-0"
+              style={{ border: "2px solid rgba(99,102,241,0.3)" }} />
+            <div className="flex-1">
+              <h1 className="text-xl font-bold text-lab-text dark:text-lab-dark-text">
+                Welcome back{clientProfile?.clientName ? `, ${clientProfile.clientName}` : ''}
+              </h1>
+              <p className="text-sm text-lab-muted">{user?.email}</p>
+            </div>
+          </div>
         </motion.div>
-      )}
 
-      {/* Pending */}
-      {pendingProjects.length > 0 && (
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-yellow-400" />
-            <p className="font-mono-lab text-yellow-400 text-xs tracking-widest">// PENDING REVIEW</p>
-          </div>
-          <div className="flex flex-col gap-3">
-            {pendingProjects.map((project, i) => (
-              <motion.div key={project.id}
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className="rounded-2xl p-5 flex items-center gap-4"
-                style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(234,179,8,0.15)" }}>
-                <img src={xenaSleepy} alt="XENA" className="w-12 h-12 rounded-full flex-shrink-0 float"
-                  style={{ border: "1px solid rgba(234,179,8,0.3)" }} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-lg text-yellow-400">{getProjectIcon(project.type)}</span>
-                    <h3 className="font-lab font-bold text-white tracking-wide truncate">{project.title}</h3>
-                  </div>
-                  <p className="text-gray-600 text-xs">Waiting for Master Kaizo's approval~ 🐾</p>
+        {/* Stats or Status Banner */}
+        {projects.length > 1 && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="grid grid-cols-3 gap-4 mb-8">
+            <StatCard label="Total" value={projects.length} color="text-lab-text dark:text-lab-dark-text" icon={Layers} />
+            <StatCard label="Active" value={activeProjects.length} color="text-[#6366f1]" icon={CheckCircle} />
+            <StatCard label="Pending" value={pendingProjects.length} color="text-amber-500" icon={Clock} />
+          </motion.div>
+        )}
+
+        {projects.length <= 1 && projects.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="rounded-2xl p-4 mb-8 bg-[#6366f1]/8 dark:bg-[#6366f1]/15 border border-[#6366f1]/20 flex items-center gap-3"
+          >
+            <div className="w-2 h-2 rounded-full bg-[#6366f1] animate-pulse flex-shrink-0" />
+            <p className="text-sm text-[#6366f1] font-medium">
+              Your project is currently <strong>{projects[0]?.status}</strong> — {projects[0]?.progress ?? 0}% complete
+            </p>
+          </motion.div>
+        )}
+
+        {/* Empty state */}
+        {projects.length === 0 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            className="rounded-2xl p-10 text-center bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border">
+            <img src={xenaWelcome} className="w-14 h-14 rounded-full mx-auto mb-4" style={{ border: "2px solid rgba(99,102,241,0.3)" }} />
+            <p className="font-semibold text-lab-text dark:text-lab-dark-text mb-1">You're all set!</p>
+            <p className="text-sm text-lab-muted mb-6">Master Kaizo will add your project soon. Here's what happens next:</p>
+            <div className="flex flex-col gap-2 text-left max-w-xs mx-auto">
+              {["Project gets added & assigned to the team", "You'll see live progress updates here", "Delivered & ready for your review"].map((step, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-[#6366f1]/10 border border-[#6366f1]/20 text-[#6366f1] text-xs flex items-center justify-center font-bold flex-shrink-0">{i + 1}</div>
+                  <p className="text-xs text-lab-muted">{step}</p>
                 </div>
-                <span className="font-mono-lab text-xs px-3 py-1.5 rounded-lg text-yellow-400 flex-shrink-0"
-                  style={{ background: "rgba(234,179,8,0.08)", border: "1px solid rgba(234,179,8,0.2)" }}>
-                  PENDING
-                </span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
+              ))}
+            </div>
+          </motion.div>
+        )}
 
-      {/* Active Projects */}
-      {activeProjects.length > 0 && (
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-[#6366f1] pulse-dot" />
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest">// ACTIVE PROJECTS</p>
-          </div>
-          <div className="flex flex-col gap-4">
-            {activeProjects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                onClick={() => navigate("/projects")}
-                className="rounded-2xl p-5 cursor-pointer relative overflow-hidden group"
-                style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(99,102,241,0.2)" }}
-                whileHover={{ borderColor: "rgba(99,102,241,0.4)" }}
-              >
-                {/* Accent line */}
-                <div className="absolute left-0 top-4 bottom-4 w-0.5 rounded-full"
-                  style={{ background: "linear-gradient(180deg, #6366f1, transparent)" }} />
+        {/* Pending */}
+        {pendingProjects.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }} className="mb-6">
+            <p className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <Clock size={12} /> Pending Review
+            </p>
+            <div className="flex flex-col gap-3">
+              {pendingProjects.map((project, i) => (
+                <div key={project.id}
+                  className="rounded-2xl p-4 bg-white dark:bg-lab-dark-card border border-amber-200 dark:border-amber-500/20 flex items-center gap-4">
+                  <img src={xenaSleepy} className="w-9 h-9 rounded-full flex-shrink-0"
+                    style={{ border: "1px solid rgba(245,158,11,0.3)" }} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-lab-text dark:text-lab-dark-text truncate">{project.title}</p>
+                    <p className="text-xs text-lab-muted">{project.type}</p>
+                  </div>
+                  <span className="text-xs font-medium text-amber-500 bg-amber-50 dark:bg-amber-500/10 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-500/20 flex-shrink-0">
+                    Pending
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
-                <div className="pl-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="font-mono-lab text-[#6366f1] text-xs">
-                      #{String(project.tag).padStart(3, "0")}
-                    </span>
-                    <span className="font-mono-lab text-xs px-2 py-0.5 rounded-lg text-[#6366f1]"
-                      style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)" }}>
-                      {project.status.toUpperCase()}
-                    </span>
-                    <span className="ml-auto flex items-center gap-1.5 text-xs text-[#6366f1] font-mono-lab">
-                      {getProjectIcon(project.type)} {project.type}
-                    </span>
+        {/* Active */}
+        {activeProjects.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }} className="mb-6">
+            <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider mb-3 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#6366f1] animate-pulse" />
+              Active Projects
+            </p>
+            <div className="flex flex-col gap-3">
+              {activeProjects.map((project, i) => (
+                <motion.div key={project.id}
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                  onClick={() => navigate("/projects")}
+                  className="rounded-2xl p-5 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border hover:border-[#6366f1]/40 dark:hover:border-[#6366f1]/40 cursor-pointer transition-all duration-200 group">
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-base">{getProjectIcon(project.type)}</span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-lab-text dark:text-lab-dark-text truncate">{project.title}</p>
+                        <p className="text-xs text-lab-muted">{project.type}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="text-xs font-medium text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/15 px-2.5 py-1 rounded-full">
+                        {project.status}
+                      </span>
+                      <ChevronRight size={14} className="text-lab-muted group-hover:text-[#6366f1] transition-colors" />
+                    </div>
                   </div>
 
-                  <h3 className="font-lab text-white font-bold text-lg tracking-wide mb-4">{project.title}</h3>
-
-                  {/* Progress */}
-                  <div className="mb-4">
-                    <div className="flex justify-between mb-1.5">
-                      <span className="font-mono-lab text-gray-600 text-xs tracking-widest">PROGRESS</span>
-                      <span className="font-mono-lab text-[#6366f1] text-xs">{project.progress ?? 0}%</span>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-lab-muted">Progress</span>
+                      <span className="font-medium text-[#6366f1]">{project.progress ?? 0}%</span>
                     </div>
-                    <div className="w-full rounded-full h-1.5" style={{ background: "rgba(99,102,241,0.08)" }}>
+                    <div className="w-full h-1.5 rounded-full bg-lab-border dark:bg-lab-dark-border overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${project.progress ?? 0}%` }}
-                        transition={{ duration: 1.2, delay: i * 0.08 + 0.2 }}
-                        className="h-1.5 rounded-full"
-                        style={{
-                          background: "linear-gradient(90deg, #6366f1, #818cf8)",
-                          boxShadow: "0 0 8px rgba(99,102,241,0.4)",
-                        }}
-                      />
+                        transition={{ duration: 1, delay: i * 0.06 + 0.2 }}
+                        className="h-full rounded-full bg-[#6366f1]" />
                     </div>
                   </div>
 
-                  {/* Members + hint */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      {(Array.isArray(project.assignedTo) ? project.assignedTo : []).slice(0, 3).map((member, idx) => (
-                        <div key={idx}
-                          className="w-6 h-6 rounded-full flex items-center justify-center text-xs text-white font-bold font-lab"
-                          style={{
-                            background: "rgba(99,102,241,0.3)",
-                            border: "2px solid rgba(10,10,20,1)",
-                            marginLeft: idx > 0 ? "-6px" : "0",
-                          }}
-                          title={member}>
-                          {member[0]}
-                        </div>
-                      ))}
-                    </div>
-                    <p className="font-mono-lab text-gray-700 text-xs tracking-widest group-hover:text-[#6366f1] transition">
-                      // TAP TO VIEW →
+                  {/* Deadline */}
+                  {project.deadline && (
+                    <p className="text-xs text-lab-muted mt-2">
+                      📅 Deadline: {new Date(project.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
+                  )}
 
-      {/* Completed Projects */}
-      {completedProjects.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
-            <p className="font-mono-lab text-green-400 text-xs tracking-widest">// COMPLETED</p>
-          </div>
-          <div className="flex flex-col gap-4">
-            {completedProjects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                onClick={() => setSelectedProject(project)}
-                className="rounded-2xl overflow-hidden cursor-pointer group"
-                style={{ border: "1px solid rgba(74,222,128,0.2)" }}
-                whileHover={{ borderColor: "rgba(74,222,128,0.4)" }}
-              >
-                {project.thumbnail && (
-                  <div className="h-36 w-full relative overflow-hidden">
-                    <img src={project.thumbnail} alt={project.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <div className="absolute inset-0"
-                      style={{ background: "linear-gradient(to bottom, transparent 30%, rgba(10,10,20,0.95))" }} />
-                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                      <h3 className="font-lab text-white font-bold tracking-wide">{project.title}</h3>
-                      <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-green-400 flex-shrink-0"
-                        style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(74,222,128,0.3)" }}>
-                        DONE ✓
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="p-4" style={{ background: "rgba(10,10,20,0.85)" }}>
-                  {!project.thumbnail && (
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-lab text-white font-bold tracking-wide">{project.title}</h3>
-                      <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-green-400"
-                        style={{ background: "rgba(74,222,128,0.08)", border: "1px solid rgba(74,222,128,0.2)" }}>
-                        DONE ✓
-                      </span>
+                  {Array.isArray(project.assignedTo) && project.assignedTo.length > 0 && (
+                    <div className="flex items-center gap-1.5 mt-3">
+                      <Users size={11} className="text-lab-muted" />
+                      <p className="text-xs text-lab-muted">{project.assignedTo.join(', ')}</p>
                     </div>
                   )}
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-1.5 flex-wrap">
-                      {project.tools?.slice(0, 3).map(t => (
-                        <span key={t} className="font-mono-lab text-xs px-2 py-0.5 rounded-md text-gray-600"
-                          style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="font-mono-lab text-gray-700 text-xs tracking-widest group-hover:text-green-400 transition">
-                      // VIEW →
-                    </p>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Completed */}
+        {completedProjects.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}>
+            <p className="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <CheckCircle size={12} /> Completed
+            </p>
+            <div className="flex flex-col gap-3">
+              {completedProjects.map((project, i) => (
+                <motion.div key={project.id}
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                  onClick={() => setSelectedProject(project)}
+                  className="rounded-2xl overflow-hidden bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border hover:border-green-300 dark:hover:border-green-500/30 cursor-pointer transition-all duration-200 group flex h-32">
+
+                  {/* Thumbnail - left */}
+                  <div className="w-40 flex-shrink-0 overflow-hidden bg-lab-border dark:bg-lab-dark-border">
+                    {project.thumbnail
+                      ? <img src={project.thumbnail} alt={project.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      : <div className="w-full h-full flex items-center justify-center text-3xl">
+                          {getProjectIcon(project.type)}
+                        </div>
+                    }
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
+
+                  {/* Details - right */}
+                  <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+                    <div>
+                      <p className="text-xs text-lab-muted mb-1">{project.type}</p>
+                      <p className="font-semibold text-lab-text dark:text-lab-dark-text truncate">{project.title}</p>
+                      {project.tools?.length > 0 && (
+                        <div className="flex gap-1.5 flex-wrap mt-2">
+                          {project.tools.slice(0, 3).map(t => (
+                            <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border text-lab-muted">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between">
+                      {project.price
+                        ? <span className="text-xs font-medium text-green-600 dark:text-green-400">{project.price}</span>
+                        : <span />
+                      }
+                      <span className="text-xs font-medium text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 px-2.5 py-1 rounded-full border border-green-200 dark:border-green-500/20">
+                        Done ✓
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </div>
 
       {/* Completed Project Modal */}
       <AnimatePresence>
         {selectedProject && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6"
-            style={{ background: "rgba(0,0,0,0.88)", backdropFilter: "blur(16px)" }}
-            onClick={() => setSelectedProject(null)}
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 bg-black/50 backdrop-blur-sm"
+            onClick={() => setSelectedProject(null)}>
             <motion.div
-              initial={{ opacity: 0, scale: 0.93, y: 24 }}
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.93, y: 24 }}
-              transition={{ type: "spring", damping: 22, stiffness: 280 }}
-              className="w-full max-w-lg rounded-3xl overflow-hidden"
-              style={{
-                background: "rgba(10,10,20,0.99)",
-                border: "1px solid rgba(74,222,128,0.2)",
-                boxShadow: "0 0 60px rgba(74,222,128,0.08)",
-                maxHeight: "92vh",
-                overflowY: "auto",
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              onClick={e => e.stopPropagation()}
+              className="w-full max-w-lg rounded-2xl overflow-hidden bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border"
+              style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+
               {selectedProject.thumbnail && (
-                <div className="relative h-52 w-full">
+                <div className="h-48 w-full relative">
                   <img src={selectedProject.thumbnail} alt={selectedProject.title}
                     className="w-full h-full object-cover" />
-                  <div className="absolute inset-0"
-                    style={{ background: "linear-gradient(to bottom, rgba(10,10,20,0.2) 0%, rgba(10,10,20,0.95) 100%)" }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <button onClick={() => setSelectedProject(null)}
-                    className="absolute top-3 right-3 font-mono-lab text-gray-300 hover:text-white text-xs tracking-widest px-3 py-1.5 rounded-xl transition"
-                    style={{ background: "rgba(10,10,20,0.7)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition">
                     ✕
                   </button>
-                  <div className="absolute bottom-3 left-4">
-                    <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-green-400"
-                      style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(74,222,128,0.25)" }}>
-                      COMPLETED ✓
-                    </span>
-                  </div>
                 </div>
               )}
 
-              <div className="px-6 py-5 flex flex-col gap-4">
+              <div className="p-6 space-y-4">
                 {!selectedProject.thumbnail && (
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-lab text-green-400 text-xs tracking-widest">// COMPLETED ✓</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-medium text-green-600 dark:text-green-400">Completed ✓</span>
                     <button onClick={() => setSelectedProject(null)}
-                      className="font-mono-lab text-gray-600 hover:text-white text-xs transition">✕</button>
+                      className="text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text transition">✕</button>
                   </div>
                 )}
 
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl text-green-400">{getProjectIcon(selectedProject.type)}</span>
-                  <div>
-                    <p className="font-mono-lab text-gray-600 text-xs tracking-widest">
-                      #{String(selectedProject.tag).padStart(3, "0")} · {selectedProject.type}
-                    </p>
-                    <h2 className="font-lab text-xl font-bold text-white tracking-wide">{selectedProject.title}</h2>
-                  </div>
+                <div>
+                  <p className="text-xs text-lab-muted mb-1">#{String(selectedProject.tag).padStart(3, "0")} · {selectedProject.type}</p>
+                  <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text">{selectedProject.title}</h2>
                 </div>
 
                 {selectedProject.process && (
-                  <div className="rounded-2xl p-4"
-                    style={{ background: "rgba(10,10,20,0.6)", border: "1px solid rgba(99,102,241,0.1)" }}>
-                    <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-2">// HOW IT WAS DONE</p>
-                    <p className="text-gray-300 text-sm leading-relaxed">{selectedProject.process}</p>
+                  <div className="rounded-xl p-4 bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+                    <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-2">How It Was Done</p>
+                    <p className="text-sm text-lab-text dark:text-lab-dark-text leading-relaxed">{selectedProject.process}</p>
                   </div>
                 )}
 
                 {selectedProject.tools?.length > 0 && (
-                  <div className="rounded-2xl p-4"
-                    style={{ background: "rgba(10,10,20,0.6)", border: "1px solid rgba(99,102,241,0.1)" }}>
-                    <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// TOOLS USED</p>
+                  <div>
+                    <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-2">Tools Used</p>
                     <div className="flex gap-2 flex-wrap">
                       {selectedProject.tools.map(t => (
-                        <span key={t} className="font-mono-lab text-xs px-3 py-1.5 rounded-xl text-white"
-                          style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.2)" }}>
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {selectedProject.assignedTo?.length > 0 && (
-                  <div className="rounded-2xl p-4"
-                    style={{ background: "rgba(10,10,20,0.6)", border: "1px solid rgba(99,102,241,0.1)" }}>
-                    <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// WORKED BY</p>
-                    <div className="flex gap-2 flex-wrap">
-                      {selectedProject.assignedTo.map((name, i) => (
-                        <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-                          style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)" }}>
-                          <div className="w-6 h-6 rounded-full flex items-center justify-center font-lab text-white text-xs font-bold"
-                            style={{ background: "rgba(99,102,241,0.3)" }}>{name[0]}</div>
-                          <span className="font-lab text-white text-sm tracking-wide">{name}</span>
-                        </div>
+                        <span key={t} className="text-xs px-3 py-1 rounded-full bg-[#6366f1]/10 text-[#6366f1] border border-[#6366f1]/20">{t}</span>
                       ))}
                     </div>
                   </div>
                 )}
 
                 {selectedProject.price && (
-                  <div className="flex items-center justify-between px-1">
-                    <p className="font-mono-lab text-gray-600 text-xs tracking-widest">// PROJECT VALUE</p>
-                    <p className="font-lab text-green-400 font-bold">{selectedProject.price}</p>
+                  <div className="flex items-center justify-between py-2 border-t border-lab-border dark:border-lab-dark-border">
+                    <p className="text-sm text-lab-muted">Project Value</p>
+                    <p className="font-bold text-green-600 dark:text-green-400">{selectedProject.price}</p>
                   </div>
                 )}
 
-                <div className="flex flex-col gap-2 mt-1">
-                  <button
-                    onClick={() => navigate(`/project/${selectedProject.id}`)}
-                    className="w-full font-lab tracking-widest text-sm font-semibold py-3.5 rounded-2xl transition text-white"
-                    style={{
-                      background: "rgba(99,102,241,0.85)",
-                      border: "1px solid rgba(99,102,241,0.5)",
-                      boxShadow: "0 0 20px rgba(99,102,241,0.2)",
-                    }}>
-                    VIEW FULL PRESENTATION →
+                <div className="flex flex-col gap-2 pt-1">
+                  <button onClick={() => navigate(`/project/${selectedProject.id}`)}
+                    className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-[#6366f1] hover:bg-[#5254cc] transition">
+                    View Full Presentation →
                   </button>
                   {selectedProject.linkUrl && (
                     <a href={selectedProject.linkUrl} target="_blank" rel="noopener noreferrer"
-                      className="w-full font-lab tracking-widest text-sm py-3 rounded-2xl transition text-center text-gray-400 hover:text-white"
-                      style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                      {selectedProject.linkType === "web"    ? "🌐 VISIT LIVE SITE" :
-                       selectedProject.linkType === "video"  ? "🎬 WATCH VIDEO" :
-                       selectedProject.linkType === "design" ? "🎨 VIEW DESIGN" : "OPEN LINK"}
+                      className="w-full py-3 rounded-xl text-sm text-center text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text border border-lab-border dark:border-lab-dark-border hover:border-[#6366f1]/30 transition">
+                      {selectedProject.linkType === "web" ? "🌐 Visit Live Site" :
+                       selectedProject.linkType === "video" ? "🎬 Watch Video" :
+                       selectedProject.linkType === "design" ? "🎨 View Design" : "Open Link"}
                     </a>
+                  )}
+                  
+                  {/* Review Nudge */}
+                  {selectedProject.reviewToken && (
+                    <p className="text-xs text-center text-lab-muted mt-2">
+                      Happy with the result? <a href={`/review/${selectedProject.id}/${selectedProject.reviewToken}`} className="text-[#6366f1] hover:underline">Leave a review →</a>
+                    </p>
                   )}
                 </div>
               </div>
@@ -428,12 +352,6 @@ function ClientView({ user, projects, handleLogout, clientProfile }) {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <XenaGuide
-        mood="curious"
-        message="Hi~ Welcome to your dashboard! 🐾"
-        detail="Track all your projects here in real time. Click any active project to see details. Master Kaizo updates your progress personally!"
-      />
     </div>
   )
 }
@@ -493,7 +411,7 @@ function AdminView({ user }) {
   }
 
   const pending = allProjects.filter(p => !p.approved)
-  const active  = allProjects.filter(p => p.approved)
+  const active = allProjects.filter(p => p.approved)
   const grouped = {}
   active.forEach(p => {
     const key = p.clientEmail || "Unknown"
@@ -502,172 +420,136 @@ function AdminView({ user }) {
   })
   const totalClients = Object.keys(grouped).length
 
-  if (loading) return (
-    <div className="min-h-screen grid-bg flex items-center justify-center">
-      <div className="text-center">
-        <img src={xenaLoading} className="w-14 h-14 rounded-full mx-auto mb-4 float"
-          style={{ border: "2px solid rgba(99,102,241,0.5)" }} />
-        <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest">// LOADING CONTROL ROOM...</p>
-      </div>
-    </div>
-  )
+  if (loading) return <LoadingScreen />
 
   return (
-    <div className="min-h-screen grid-bg px-4 sm:px-6 py-10 max-w-5xl mx-auto relative">
-      <div className="scan-line fixed inset-0 pointer-events-none h-40 w-full" />
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg p-6 md:p-8">
+      <div className="max-w-4xl mx-auto">
 
-      <PageHeader
-        label="// MASTER KAIZO · CONTROL ROOM"
-        title="Admin Overview"
-        subtitle={user?.email}
-        xenaImg={xenaStrict}
-        accentColor="bg-yellow-400"
-      >
-        <button onClick={() => navigate("/profile")}
-          className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 transition-all hover:scale-105"
-          style={{ background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.3)" }}>
-          <span className="font-lab text-white text-sm">K</span>
-        </button>
-      </PageHeader>
-
-      {/* Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8"
-      >
-        <StatCard label="CLIENTS"  value={totalClients}       color="text-white"      />
-        <StatCard label="PROJECTS" value={allProjects.length} color="text-white"      />
-        <StatCard label="PENDING"  value={pending.length}     color="text-yellow-400" />
-        <StatCard label="ACTIVE"   value={active.length}      color="text-green-400"  />
-      </motion.div>
-
-      {/* Filter tabs */}
-      <div className="flex gap-2 mb-8">
-        {[
-          { key: "all",     label: "ALL",     count: allProjects.length },
-          { key: "pending", label: "PENDING", count: pending.length     },
-          { key: "active",  label: "ACTIVE",  count: active.length      },
-        ].map(f => (
-          <button key={f.key} onClick={() => setFilter(f.key)}
-            className="font-lab tracking-widest text-xs px-4 py-2 rounded-xl transition flex items-center gap-2"
-            style={{
-              background: filter === f.key ? "rgba(99,102,241,0.85)" : "rgba(255,255,255,0.04)",
-              border: `1px solid ${filter === f.key ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.08)"}`,
-              color: filter === f.key ? "#fff" : "#6b7280",
-              boxShadow: filter === f.key ? "0 0 14px rgba(99,102,241,0.25)" : "none",
-            }}>
-            {f.label}
-            <span className="font-mono-lab text-xs opacity-60">{f.count}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Pending */}
-      {(filter === "all" || filter === "pending") && pending.length > 0 && (
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-1.5 h-1.5 rounded-full bg-yellow-400" style={{ boxShadow: "0 0 6px rgba(234,179,8,0.6)" }} />
-            <p className="font-mono-lab text-yellow-400 text-xs tracking-widest">// AWAITING APPROVAL</p>
-            <div className="flex-1 h-px" style={{ background: "rgba(234,179,8,0.12)" }} />
-            <span className="font-mono-lab text-yellow-400 text-xs">{pending.length} PROJECT{pending.length > 1 ? "S" : ""}</span>
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <div className="flex items-center gap-4">
+            <img src={xenaStrict} className="w-10 h-10 rounded-full flex-shrink-0"
+              style={{ border: "2px solid rgba(99,102,241,0.3)" }} />
+            <div>
+              <h1 className="text-xl font-bold text-lab-text dark:text-lab-dark-text">Admin Overview</h1>
+              <p className="text-sm text-lab-muted">{user?.email}</p>
+            </div>
           </div>
-          <div className="flex flex-col gap-3">
-            {pending.map((project, i) => (
-              <motion.div key={project.id}
-                initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.06 }}
-                className="rounded-2xl p-5"
-                style={{ background: "rgba(10,10,20,0.85)", border: "1px solid rgba(234,179,8,0.15)" }}>
-                <div className="flex items-start gap-4 flex-wrap">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <span className="text-xl text-yellow-400 flex-shrink-0">{getProjectIcon(project.type)}</span>
-                    <div className="min-w-0">
-                      <h3 className="font-lab text-white font-bold tracking-wide truncate">{project.title}</h3>
-                      <p className="text-gray-600 text-xs">{project.type}</p>
+        </motion.div>
+
+        {/* Stats */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          <StatCard label="Clients" value={totalClients} color="text-lab-text dark:text-lab-dark-text" icon={Users} />
+          <StatCard label="Projects" value={allProjects.length} color="text-lab-text dark:text-lab-dark-text" icon={Layers} />
+          <StatCard label="Pending" value={pending.length} color="text-amber-500" icon={Clock} />
+          <StatCard label="Active" value={active.length} color="text-green-600 dark:text-green-400" icon={CheckCircle} />
+        </motion.div>
+
+        {/* Filter tabs */}
+        <div className="flex gap-2 mb-6">
+          {[
+            { key: "all", label: "All", count: allProjects.length },
+            { key: "pending", label: "Pending", count: pending.length },
+            { key: "active", label: "Active", count: active.length },
+          ].map(f => (
+            <button key={f.key} onClick={() => setFilter(f.key)}
+              className={`text-xs font-medium px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
+                filter === f.key
+                  ? 'bg-[#6366f1] text-white'
+                  : 'bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text'
+              }`}>
+              {f.label}
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                filter === f.key ? 'bg-white/20' : 'bg-lab-border dark:bg-lab-dark-border'
+              }`}>{f.count}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Pending */}
+        {(filter === "all" || filter === "pending") && pending.length > 0 && (
+          <div className="mb-8">
+            <p className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <AlertCircle size={12} /> Awaiting Approval
+            </p>
+            <div className="flex flex-col gap-3">
+              {pending.map((project, i) => (
+                <motion.div key={project.id}
+                  initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                  className="rounded-2xl p-5 bg-white dark:bg-lab-dark-card border border-amber-200 dark:border-amber-500/20">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-xl flex-shrink-0">{getProjectIcon(project.type)}</span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-lab-text dark:text-lab-dark-text truncate">{project.title}</p>
+                        <p className="text-xs text-lab-muted">{project.clientName || project.clientEmail} · {project.type}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {project.price && (
+                        <span className="text-xs text-green-600 dark:text-green-400 font-medium">{project.price}</span>
+                      )}
+                      <button onClick={() => setApprovingProject(project)}
+                        className="text-xs font-semibold px-4 py-2 rounded-xl bg-[#6366f1] text-white hover:bg-[#5254cc] transition">
+                        Approve ✓
+                      </button>
                     </div>
                   </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="font-lab text-white text-sm">{project.clientName || project.clientEmail}</p>
-                    {project.price && <p className="font-mono-lab text-green-400 text-xs mt-0.5">{project.price}</p>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 mt-4">
-                  <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-gray-500"
-                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
-                    {project.clientEmail}
-                  </span>
-                  <div className="flex-1" />
-                  <button onClick={() => setApprovingProject(project)}
-                    className="font-lab tracking-widest text-xs px-5 py-2 rounded-xl transition text-white"
-                    style={{
-                      background: "rgba(99,102,241,0.85)",
-                      border: "1px solid rgba(99,102,241,0.5)",
-                      boxShadow: "0 0 14px rgba(99,102,241,0.2)",
-                    }}>
-                    APPROVE ✓
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Active grouped by client */}
-      {(filter === "all" || filter === "active") && active.length > 0 && (
-        <div>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-400 pulse-dot" />
-            <p className="font-mono-lab text-green-400 text-xs tracking-widest">// ACTIVE BY CLIENT</p>
-            <div className="flex-1 h-px" style={{ background: "rgba(74,222,128,0.12)" }} />
-            <span className="font-mono-lab text-green-400 text-xs">{totalClients} CLIENT{totalClients > 1 ? "S" : ""}</span>
-          </div>
+        {/* Active grouped by client */}
+        {(filter === "all" || filter === "active") && active.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+              Active by Client · {totalClients} client{totalClients !== 1 ? 's' : ''}
+            </p>
 
-          <div className="flex flex-col gap-8">
-            {Object.entries(grouped).map(([email, clientProjects], gi) => (
-              <motion.div key={email}
-                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: gi * 0.08 }}>
-                {/* Client header */}
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center font-lab text-white font-bold text-sm flex-shrink-0"
-                    style={{ background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.35)" }}>
-                    {(clientMap[email] || email)?.[0]?.toUpperCase()}
+            <div className="flex flex-col gap-6">
+              {Object.entries(grouped).map(([email, clientProjects], gi) => (
+                <motion.div key={email}
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: gi * 0.08 }}>
+
+                  {/* Client header */}
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                      style={{ background: "rgba(99,102,241,0.7)" }}>
+                      {(clientMap[email] || email)?.[0]?.toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm text-lab-text dark:text-lab-dark-text">{clientMap[email] || "Client"}</p>
+                      <p className="text-xs text-lab-muted">{email}</p>
+                    </div>
+                    <span className="text-xs text-lab-muted flex-shrink-0">
+                      {clientProjects.length} project{clientProjects.length !== 1 ? 's' : ''}
+                    </span>
                   </div>
-                  <div>
-                    <p className="font-lab text-white text-sm font-bold tracking-wide">{clientMap[email] || "Client"}</p>
-                    <p className="font-mono-lab text-gray-600 text-xs">{email}</p>
-                  </div>
-                  <div className="flex-1 h-px ml-2" style={{ background: "rgba(99,102,241,0.1)" }} />
-                  <span className="font-mono-lab text-gray-600 text-xs">
-                    {clientProjects.length} PROJECT{clientProjects.length > 1 ? "S" : ""}
-                  </span>
-                </div>
 
-                <div className="flex flex-col gap-3 sm:pl-11">
-                  {clientProjects.map((project, i) => (
-                    <motion.div key={project.id}
-                      initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: gi * 0.08 + i * 0.05 }}
-                      onClick={() => navigate("/projects")}
-                      className="rounded-2xl p-5 cursor-pointer relative overflow-hidden group"
-                      style={{ background: "rgba(10,10,20,0.85)", border: "1px solid rgba(99,102,241,0.12)" }}
-                      whileHover={{ borderColor: "rgba(99,102,241,0.3)" }}>
-                      <div className="absolute left-0 top-4 bottom-4 w-0.5 rounded-full"
-                        style={{ background: "linear-gradient(180deg, #6366f1, transparent)" }} />
+                  <div className="flex flex-col gap-3 sm:pl-11">
+                    {clientProjects.map((project, i) => (
+                      <motion.div key={project.id}
+                        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: gi * 0.08 + i * 0.05 }}
+                        onClick={() => navigate("/projects")}
+                        className="rounded-2xl p-5 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border hover:border-[#6366f1]/30 dark:hover:border-[#6366f1]/30 cursor-pointer transition-all duration-200 group">
 
-                      <div className="pl-4">
-                        <div className="flex items-start gap-3 flex-wrap mb-3">
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <p className="font-mono-lab text-[#6366f1] text-xs font-bold flex-shrink-0">
-                              #{String(project.tag).padStart(3, "0")}
-                            </p>
-                            <span className="text-lg text-[#6366f1] flex-shrink-0">{getProjectIcon(project.type)}</span>
+                        <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-base flex-shrink-0">{getProjectIcon(project.type)}</span>
                             <div className="min-w-0">
-                              <h3 className="font-lab text-white font-bold tracking-wide truncate">{project.title}</h3>
-                              <p className="text-gray-600 text-xs">{project.type}</p>
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold text-lab-text dark:text-lab-dark-text truncate">{project.title}</p>
+                              </div>
+                              <p className="text-xs text-lab-muted">#{String(project.tag).padStart(3, "0")} · {project.type}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
@@ -675,130 +557,104 @@ function AdminView({ user }) {
                               <div className="flex items-center">
                                 {project.assignedTo.slice(0, 3).map((name, idx) => (
                                   <div key={idx}
-                                    className="w-6 h-6 rounded-full flex items-center justify-center text-xs text-white font-bold font-lab"
-                                    style={{
-                                      background: "rgba(99,102,241,0.3)",
-                                      border: "2px solid rgba(10,10,20,1)",
-                                      marginLeft: idx > 0 ? "-6px" : "0",
-                                    }}
+                                    className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] text-white font-bold bg-[#6366f1]/60"
+                                    style={{ marginLeft: idx > 0 ? '-6px' : '0', border: '2px solid white' }}
                                     title={name}>{name[0]}</div>
                                 ))}
                               </div>
                             )}
-                            <span className={`font-mono-lab text-xs px-2.5 py-1 rounded-lg whitespace-nowrap ${
-                              project.status === "Completed"   ? "text-green-400" :
-                              project.status === "In Progress" ? "text-[#6366f1]" : "text-gray-500"
-                            }`} style={{
-                              background: project.status === "Completed"   ? "rgba(74,222,128,0.08)"  :
-                                          project.status === "In Progress" ? "rgba(99,102,241,0.1)"   : "rgba(255,255,255,0.04)",
-                              border: `1px solid ${
-                                project.status === "Completed"   ? "rgba(74,222,128,0.2)"  :
-                                project.status === "In Progress" ? "rgba(99,102,241,0.2)"  : "rgba(255,255,255,0.08)"
-                              }`,
-                            }}>
-                              {project.status.toUpperCase()}
+                            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+                              project.status === "Completed" ? "text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20" :
+                              project.status === "In Progress" ? "text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/15 border border-[#6366f1]/20" :
+                              "text-lab-muted bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border"
+                            }`}>
+                              {project.status}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex justify-between mb-1">
-                          <span className="font-mono-lab text-gray-700 text-xs tracking-widest">PROGRESS</span>
-                          <span className="font-mono-lab text-[#6366f1] text-xs">{project.progress ?? 0}%</span>
-                        </div>
-                        <div className="w-full rounded-full h-1" style={{ background: "rgba(99,102,241,0.08)" }}>
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${project.progress ?? 0}%` }}
-                            transition={{ duration: 1, delay: gi * 0.08 + i * 0.05 + 0.2 }}
-                            className="h-1 rounded-full"
-                            style={{ background: "linear-gradient(90deg, #6366f1, #818cf8)", boxShadow: "0 0 6px rgba(99,102,241,0.4)" }}
-                          />
+                        <div className="space-y-1.5 mb-3">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-lab-muted">Progress</span>
+                            <span className="font-medium text-[#6366f1]">{project.progress ?? 0}%</span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-lab-border dark:bg-lab-dark-border overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${project.progress ?? 0}%` }}
+                              transition={{ duration: 1, delay: gi * 0.08 + i * 0.05 + 0.2 }}
+                              className="h-full rounded-full bg-[#6366f1]" />
+                          </div>
                         </div>
 
-                        {/* MARK DELIVERED & REVIEW LINK BUTTONS */}
-                        <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap" onClick={e => e.stopPropagation()}>
                           {project.status === "Completed" && !project.delivered && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); setDeliveringProject(project) }}
-                              className="font-mono-lab text-xs px-3 py-1.5 rounded-lg transition"
-                              style={{
-                                background: "rgba(74,222,128,0.08)",
-                                border: "1px solid rgba(74,222,128,0.25)",
-                                color: "#4ade80",
-                              }}>
-                              ★ MARK DELIVERED
+                            <button onClick={() => setDeliveringProject(project)}
+                              className="text-xs font-medium px-3 py-1.5 rounded-lg text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 hover:bg-green-100 dark:hover:bg-green-500/20 transition">
+                              ★ Mark Delivered
                             </button>
                           )}
                           {project.delivered && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); copyReviewLink(project) }}
-                              className="font-mono-lab text-xs px-3 py-1.5 rounded-lg transition"
-                              style={{
-                                background: copiedReview === project.id ? "rgba(74,222,128,0.1)" : "rgba(99,102,241,0.08)",
-                                border: `1px solid ${copiedReview === project.id ? "rgba(74,222,128,0.3)" : "rgba(99,102,241,0.2)"}`,
-                                color: copiedReview === project.id ? "#4ade80" : "#6366f1",
-                              }}>
-                              {copiedReview === project.id ? "✓ LINK COPIED" : "⟡ COPY REVIEW LINK"}
+                            <button onClick={() => copyReviewLink(project)}
+                              className={`text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                                copiedReview === project.id
+                                  ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20'
+                                  : 'text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/10 border border-[#6366f1]/20 hover:bg-[#6366f1]/15'
+                              }`}>
+                              {copiedReview === project.id
+                                ? <><Check size={11} /> Copied</>
+                                : <><Copy size={11} /> Copy Review Link</>
+                              }
                             </button>
                           )}
+                          {project.price && (
+                            <span className="text-xs text-lab-muted ml-auto">{project.price}</span>
+                          )}
                         </div>
-
-                        {project.price && (
-                          <p className="font-mono-lab text-gray-700 text-xs tracking-widest mt-2">// {project.price}</p>
-                        )}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            ))}
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {allProjects.length === 0 && (
-        <div className="rounded-2xl p-12 text-center"
-          style={{ background: "rgba(10,10,20,0.6)", border: "1px solid rgba(99,102,241,0.1)" }}>
-          <img src={xenaSleepy} alt="XENA" className="w-14 h-14 rounded-full mx-auto mb-4 float"
-            style={{ border: "1px solid rgba(99,102,241,0.3)" }} />
-          <p className="font-lab text-gray-400 tracking-wide mb-1">No projects yet~</p>
-          <p className="font-mono-lab text-gray-700 text-xs tracking-wide">// Create invites from Studio to get started 🐾</p>
-        </div>
-      )}
+        {allProjects.length === 0 && (
+          <div className="rounded-2xl p-12 text-center bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border">
+            <img src={xenaSleepy} className="w-12 h-12 rounded-full mx-auto mb-4"
+              style={{ border: "1px solid rgba(99,102,241,0.3)" }} />
+            <p className="font-medium text-lab-text dark:text-lab-dark-text mb-1">No projects yet</p>
+            <p className="text-sm text-lab-muted">Create invites from Studio to get started 🐾</p>
+          </div>
+        )}
 
-      {approvingProject && (
-        <ApproveModal
-          project={approvingProject}
-          members={members}
-          onApprove={handleApprove}
-          onClose={() => setApprovingProject(null)}
-        />
-      )}
-
-      {deliveringProject && (
-        <DeliveredModal
-          project={deliveringProject}
-          onClose={() => setDeliveringProject(null)}
-          onDone={() => { setDeliveringProject(null); fetchAll() }}
-        />
-      )}
-
-      <XenaGuide
-        mood="strict"
-        message="Control room is active, Master Kaizo. 🐾"
-        detail="All client projects are visible here. Pending projects need your approval — assign team members and activate them directly."
-      />
+        {approvingProject && (
+          <ApproveModal 
+            project={approvingProject} 
+            members={members}
+            onApprove={handleApprove} 
+            onClose={() => setApprovingProject(null)}
+            currentUserName={user?.displayName || user?.email} 
+          />
+        )}
+        {deliveringProject && (
+          <DeliveredModal project={deliveringProject}
+            onClose={() => setDeliveringProject(null)}
+            onDone={() => { setDeliveringProject(null); fetchAll() }} />
+        )}
+      </div>
     </div>
   )
 }
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function ClientDashboard() {
-  const [projects, setProjects]     = useState([])
-  const [loading, setLoading]       = useState(true)
+  const [projects, setProjects] = useState([])
+  const [loading, setLoading] = useState(true)
   const [authorized, setAuthorized] = useState(false)
-  const [isAdmin, setIsAdmin]       = useState(false)
-  const [user, setUser]             = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [user, setUser] = useState(null)
   const [clientProfile, setClientProfile] = useState(null)
   const navigate = useNavigate()
 
@@ -831,37 +687,25 @@ export default function ClientDashboard() {
     navigate("/login")
   }
 
-  if (loading) return (
-    <div className="min-h-screen grid-bg flex items-center justify-center">
-      <div className="text-center">
-        <img src={xenaLoading} className="w-14 h-14 rounded-full mx-auto mb-4 float"
-          style={{ border: "2px solid rgba(99,102,241,0.5)" }} />
-        <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest">// LOADING...</p>
-      </div>
-    </div>
-  )
+  if (loading) return <LoadingScreen />
 
   if (!authorized) return (
-    <div className="min-h-screen grid-bg flex flex-col items-center justify-center text-center px-6">
-      <div className="scan-line fixed inset-0 pointer-events-none h-40 w-full" />
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-        <img src={xenaWorried} alt="XENA" className="w-20 h-20 rounded-full mx-auto mb-6 float"
-          style={{ border: "2px solid rgba(99,102,241,0.5)", boxShadow: "0 0 30px rgba(99,102,241,0.2)" }} />
-        <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// ACCESS DENIED</p>
-        <h2 className="font-lab text-3xl font-bold text-white mb-2 tracking-wide">Not on the list~</h2>
-        <p className="text-gray-500 text-sm max-w-sm mx-auto mb-8 leading-relaxed">
-          Looks like you don't have an invite yet! Ask Master Kaizo for one or check out the portfolio. 🐾
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg flex flex-col items-center justify-center text-center px-6">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-sm">
+        <img src={xenaWorried} className="w-16 h-16 rounded-full mx-auto mb-6"
+          style={{ border: "2px solid rgba(99,102,241,0.4)" }} />
+        <h2 className="text-2xl font-bold text-lab-text dark:text-lab-dark-text mb-2">Access Denied</h2>
+        <p className="text-lab-muted text-sm mb-8 leading-relaxed">
+          You don't have an invite yet. Ask Master Kaizo for one or check out the portfolio. 🐾
         </p>
         <div className="flex gap-3 justify-center">
           <button onClick={handleLogout}
-            className="px-5 py-2.5 text-white text-sm font-lab tracking-wide rounded-xl transition"
-            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}>
-            EXIT
+            className="px-5 py-2.5 text-sm font-medium rounded-xl border border-lab-border dark:border-lab-dark-border text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text transition">
+            Sign Out
           </button>
           <a href="https://xanin-xz.vercel.app" target="_blank" rel="noopener noreferrer"
-            className="px-5 py-2.5 text-white text-sm font-lab tracking-wide rounded-xl transition"
-            style={{ background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.4)" }}>
-            VIEW PORTFOLIO →
+            className="px-5 py-2.5 text-sm font-medium rounded-xl bg-[#6366f1] text-white hover:bg-[#5254cc] transition">
+            View Portfolio →
           </a>
         </div>
       </motion.div>
@@ -869,5 +713,5 @@ export default function ClientDashboard() {
   )
 
   if (isAdmin) return <AdminView user={user} />
-  return <ClientView user={user} projects={projects} handleLogout={handleLogout} clientProfile={clientProfile} />
+  return <ClientView user={user} projects={projects} clientProfile={clientProfile} />
 }

@@ -1,11 +1,12 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
+import { Globe } from "lucide-react"
 import xenaWelcome from "../assets/welcome.png"
 
 const translations = {
   en: {
-    label: "// SERVICE CATALOG",
+    label: "Service Catalog",
     title: "What are you here for?",
     subtitle: "Pick your client type to see services and pricing tailored for you.",
     local: "Local Client",
@@ -17,12 +18,12 @@ const translations = {
     premium: "Premium Client",
     premiumSub: "International / US",
     premiumDesc: "Top-tier pricing in USD for clients who want the best.",
-    enter: "EXPLORE SERVICES →",
+    enter: "Explore Services →",
     currency: "Currency",
     language: "Language",
   },
   bn: {
-    label: "// সার্ভিস ক্যাটালগ",
+    label: "সার্ভিস ক্যাটালগ",
     title: "আপনি কী খুঁজছেন?",
     subtitle: "আপনার ক্লায়েন্ট টাইপ বেছে নিন এবং আপনার জন্য কাস্টম সার্ভিস দেখুন।",
     local: "লোকাল ক্লায়েন্ট",
@@ -43,27 +44,30 @@ const translations = {
 const tiers = [
   {
     id: "local",
-    color: "rgba(99,102,241,0.8)",
-    borderColor: "rgba(99,102,241,0.3)",
-    glowColor: "rgba(99,102,241,0.15)",
+    accentColor: "#6366f1",
+    barClass: "bg-[#6366f1]",
+    badgeClass: "text-[#6366f1] bg-[#6366f1]/8 border-[#6366f1]/20",
+    btnClass: "bg-[#6366f1] hover:bg-[#5254cc]",
     defaultCurrency: "BDT",
-    badge: "🇧🇩",
+    flag: "🇧🇩",
   },
   {
     id: "medium",
-    color: "rgba(139,92,246,0.8)",
-    borderColor: "rgba(139,92,246,0.3)",
-    glowColor: "rgba(139,92,246,0.15)",
+    accentColor: "#8b5cf6",
+    barClass: "bg-[#8b5cf6]",
+    badgeClass: "text-[#8b5cf6] bg-[#8b5cf6]/8 border-[#8b5cf6]/20",
+    btnClass: "bg-[#8b5cf6] hover:bg-[#7c3aed]",
     defaultCurrency: "BDT",
-    badge: "⚡",
+    flag: "⚡",
   },
   {
     id: "premium",
-    color: "rgba(234,179,8,0.8)",
-    borderColor: "rgba(234,179,8,0.3)",
-    glowColor: "rgba(234,179,8,0.15)",
+    accentColor: "#eab308",
+    barClass: "bg-amber-400",
+    badgeClass: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-400/10 border-amber-200 dark:border-amber-400/20",
+    btnClass: "bg-amber-400 hover:bg-amber-500",
     defaultCurrency: "USD",
-    badge: "🌍",
+    flag: "🌍",
   },
 ]
 
@@ -89,10 +93,9 @@ export default function ServiceCatalog() {
   }
 
   return (
-    <div className="min-h-screen grid-bg px-4 sm:px-6 py-10 relative overflow-hidden">
-      <div className="scan-line fixed inset-0 pointer-events-none h-40 w-full" />
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg px-4 sm:px-6 py-10 relative overflow-hidden">
 
-      {/* Blackhole animation overlay */}
+      {/* Blackhole animation overlay — intentionally kept as inline style, it's a full-screen effect */}
       <AnimatePresence>
         {enteringTier && (
           <motion.div
@@ -107,8 +110,7 @@ export default function ServiceCatalog() {
               top: "50%",
               left: "50%",
               transform: "translate(-50%, -50%)",
-              background: tiers.find(t => t.id === enteringTier)?.color || "#6366f1",
-              boxShadow: `0 0 80px 40px ${tiers.find(t => t.id === enteringTier)?.glowColor}`,
+              background: tiers.find(tr => tr.id === enteringTier)?.accentColor || "#6366f1",
             }}
           />
         )}
@@ -116,23 +118,22 @@ export default function ServiceCatalog() {
 
       <div className="max-w-5xl mx-auto relative z-10">
 
-        {/* Top bar — language + currency global */}
+        {/* Top bar */}
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center gap-3">
-            <img src={xenaWelcome} alt="XENA" className="w-8 h-8 rounded-full float"
-              style={{ border: "1.5px solid rgba(99,102,241,0.4)" }} />
-            <span className="font-lab text-white text-sm font-bold tracking-widest">XANIN XZ</span>
+            <img
+              src={xenaWelcome}
+              alt="XENA"
+              className="w-8 h-8 rounded-full ring-2 ring-[#6366f1]/40" />
+            <span className="text-sm font-bold text-lab-text dark:text-lab-dark-text tracking-wide">
+              XANIN XZ
+            </span>
           </div>
 
-          {/* Language toggle */}
           <button
             onClick={() => setLang(l => l === "en" ? "bn" : "en")}
-            className="font-mono-lab text-xs tracking-widest px-4 py-2 rounded-xl transition"
-            style={{
-              background: "rgba(99,102,241,0.1)",
-              border: "1px solid rgba(99,102,241,0.25)",
-              color: "#6366f1",
-            }}>
+            className="flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-xl text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/15 border border-[#6366f1]/20 hover:bg-[#6366f1]/15 dark:hover:bg-[#6366f1]/25 transition-all">
+            <Globe size={13} />
             {lang === "en" ? "বাংলা" : "English"}
           </button>
         </div>
@@ -142,9 +143,15 @@ export default function ServiceCatalog() {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-12">
-          <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-2">{t.label}</p>
-          <h1 className="font-lab text-4xl sm:text-5xl font-bold text-white tracking-wide mb-3">{t.title}</h1>
-          <p className="text-gray-500 text-sm max-w-md mx-auto leading-relaxed">{t.subtitle}</p>
+          <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider mb-2">
+            {t.label}
+          </p>
+          <h1 className="text-4xl sm:text-5xl font-bold text-lab-text dark:text-lab-dark-text mb-3">
+            {t.title}
+          </h1>
+          <p className="text-sm text-lab-muted max-w-md mx-auto leading-relaxed">
+            {t.subtitle}
+          </p>
         </motion.div>
 
         {/* Tier cards */}
@@ -155,52 +162,38 @@ export default function ServiceCatalog() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
-              className="rounded-3xl overflow-hidden relative"
-              style={{
-                background: "rgba(10,10,20,0.9)",
-                border: `1px solid ${tier.borderColor}`,
-                boxShadow: `0 0 30px ${tier.glowColor}`,
-              }}>
+              className="rounded-2xl overflow-hidden bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border hover:border-[#6366f1]/30 dark:hover:border-[#6366f1]/30 transition-all duration-200">
 
-              {/* Top glow bar */}
-              <div className="h-1 w-full" style={{ background: tier.color }} />
+              {/* Top accent bar */}
+              <div className={`h-1 w-full ${tier.barClass}`} />
 
               <div className="p-6">
-                {/* Badge + name */}
+
+                {/* Flag + currency toggle */}
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-2xl">{tier.badge}</span>
-                  <div className="flex items-center gap-2">
-                    {/* Currency toggle */}
-                    <button
-                      onClick={() => toggleCurrency(tier.id)}
-                      className="font-mono-lab text-xs px-2.5 py-1 rounded-lg transition"
-                      style={{
-                        background: "rgba(255,255,255,0.05)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        color: "#9ca3af",
-                      }}>
-                      {currencies[tier.id]}
-                    </button>
-                  </div>
+                  <span className="text-2xl">{tier.flag}</span>
+                  <button
+                    onClick={() => toggleCurrency(tier.id)}
+                    className={`text-xs font-medium px-2.5 py-1 rounded-xl border transition-all ${tier.badgeClass}`}>
+                    {currencies[tier.id]}
+                  </button>
                 </div>
 
-                <h2 className="font-lab text-white text-xl font-bold tracking-wide mb-1">
+                {/* Name + sub */}
+                <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-1">
                   {t[tier.id]}
                 </h2>
-                <p className="font-mono-lab text-xs tracking-widest mb-3"
-                  style={{ color: tier.id === "premium" ? "#eab308" : "#6366f1" }}>
+                <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${tier.id === "premium" ? "text-amber-500 dark:text-amber-400" : "text-[#6366f1]"}`}>
                   {t[`${tier.id}Sub`]}
                 </p>
-                <p className="text-gray-500 text-sm leading-relaxed mb-6">
+                <p className="text-sm text-lab-muted leading-relaxed mb-6">
                   {t[`${tier.id}Desc`]}
                 </p>
 
                 {/* Currency display */}
-                <div className="rounded-xl px-3 py-2 mb-6 flex items-center gap-2"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                  <span className="font-mono-lab text-gray-600 text-xs tracking-widest">{t.currency}:</span>
-                  <span className="font-mono-lab text-xs font-bold"
-                    style={{ color: tier.id === "premium" ? "#eab308" : "#6366f1" }}>
+                <div className="rounded-xl px-3 py-2 mb-6 flex items-center gap-2 bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+                  <span className="text-xs text-lab-muted">{t.currency}:</span>
+                  <span className={`text-xs font-bold ${tier.id === "premium" ? "text-amber-500 dark:text-amber-400" : "text-[#6366f1]"}`}>
                     {currencies[tier.id] === "BDT" ? "৳ Taka" : "$ Dollar"}
                   </span>
                 </div>
@@ -209,12 +202,7 @@ export default function ServiceCatalog() {
                   onClick={() => handleEnter(tier.id)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
-                  className="w-full font-lab tracking-widest text-sm font-bold py-3.5 rounded-xl transition text-white"
-                  style={{
-                    background: tier.color,
-                    border: `1px solid ${tier.borderColor}`,
-                    boxShadow: `0 0 20px ${tier.glowColor}`,
-                  }}>
+                  className={`w-full text-sm font-semibold py-3.5 rounded-xl text-white transition-all ${tier.btnClass}`}>
                   {t.enter}
                 </motion.button>
               </div>
@@ -228,8 +216,8 @@ export default function ServiceCatalog() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
           className="text-center mt-12">
-          <p className="font-mono-lab text-gray-700 text-xs tracking-widest">
-            // XANIN XZ · xaninstudio@gmail.com · All prices are estimates and subject to discussion
+          <p className="text-xs text-lab-muted">
+            XANIN XZ · xaninstudio@gmail.com · All prices are estimates and subject to discussion
           </p>
         </motion.div>
       </div>

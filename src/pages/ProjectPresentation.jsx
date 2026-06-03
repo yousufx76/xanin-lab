@@ -5,6 +5,7 @@ import { doc, getDoc, collection, getDocs } from "firebase/firestore"
 import { motion, AnimatePresence } from "framer-motion"
 import { getProjectIcon } from "../utils/projectIcon"
 import XenaGuide from "../components/XenaGuide"
+import { ArrowLeft, Download, ExternalLink, Check, Star } from "lucide-react"
 import xenaLoading from "../assets/loading.png"
 import xenaWorried from "../assets/worried.png"
 import xenaCelebrate from "../assets/celebrate.png"
@@ -23,16 +24,12 @@ async function sendDiscordNotification({ project, codeType, identifier }) {
     dateStyle: "medium",
     timeStyle: "short",
   })
-
   const typeEmoji =
     codeType === "master" ? "👑" :
     codeType === "member" ? "🎖️" : "🔑"
-
   const typeLabel =
     codeType === "master" ? "MASTER CODE (You!)" :
-    codeType === "member" ? `MEMBER CODE — ${identifier}` :
-    `CLIENT CODE`
-
+    codeType === "member" ? `MEMBER CODE — ${identifier}` : `CLIENT CODE`
   try {
     await fetch(DISCORD_WEBHOOK, {
       method: "POST",
@@ -60,9 +57,8 @@ async function sendDiscordNotification({ project, codeType, identifier }) {
 
 // ─── Download Popup Flow ──────────────────────────────────────────────────────
 function DownloadFlow({ project, onClose }) {
-  const [popup, setPopup] = useState("guard") // guard | no | code | wrong | correct | master | member
+  const [popup, setPopup] = useState("guard")
   const [code, setCode] = useState("")
-  const [error, setError] = useState("")
   const [wrongCount, setWrongCount] = useState(0)
   const [detectedMember, setDetectedMember] = useState(null)
   const [members, setMembers] = useState([])
@@ -86,15 +82,11 @@ function DownloadFlow({ project, onClose }) {
 
   function handleCodeSubmit() {
     if (!code || code.length !== 4) return
-
-    // Check master code
     if (masterCode && code === masterCode) {
       triggerDownload("master", "Master Kaizo")
       setPopup("master")
       return
     }
-
-    // Check member codes
     const matchedMember = members.find(m =>
       m.personalCode && m.personalCode === code && m.codeEnabled !== false
     )
@@ -104,15 +96,11 @@ function DownloadFlow({ project, onClose }) {
       setPopup("member")
       return
     }
-
-    // Check project delivery code
     if (code === project.deliveryCode) {
       triggerDownload("client", "Client")
       setPopup("correct")
       return
     }
-
-    // Wrong code
     setWrongCount(prev => prev + 1)
     setCode("")
     setPopup("wrong")
@@ -132,104 +120,76 @@ function DownloadFlow({ project, onClose }) {
     if (e.target === e.currentTarget) onClose()
   }
 
+  const modalBase = "w-full max-w-sm rounded-2xl p-8 text-center bg-white dark:bg-lab-dark-card border"
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ background: "rgba(0,0,0,0.88)", backdropFilter: "blur(14px)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
       onClick={backdropClick}
     >
       <AnimatePresence mode="wait">
 
-        {/* ── POPUP 1: Security Guard ── */}
         {popup === "guard" && (
           <motion.div key="guard"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: -20 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(99,102,241,0.25)",
-              boxShadow: "0 0 60px rgba(99,102,241,0.15)",
-            }}
+            className={`${modalBase} border-lab-border dark:border-lab-dark-border`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaStrict} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5 float"
-              style={{ border: "2px solid rgba(99,102,241,0.5)", boxShadow: "0 0 24px rgba(99,102,241,0.3)" }}
+            <motion.img src={xenaStrict} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-[#6366f1]/30"
               animate={{ rotate: [-2, 2, -2] }}
               transition={{ repeat: Infinity, duration: 2 }}
             />
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// SECURITY CHECK</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3 leading-snug">
-              Hold it right there~
-            </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              Are you the real owner of this project or a team member of Master Kaizo? These files are not for just anyone~ 👀
+            <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-3">Security Check</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3 leading-snug">Hold it right there!</h2>
+            <p className="text-lab-muted text-sm leading-relaxed mb-6">
+              Are you the real owner of this project or a team member of Master Kaizo? These files are not for just anyone.
             </p>
             <div className="flex flex-col gap-2">
-              <button
-                onClick={() => setPopup("code")}
-                className="w-full font-lab tracking-widest text-sm font-semibold py-3.5 rounded-2xl transition text-white"
-                style={{ background: "rgba(99,102,241,0.8)", boxShadow: "0 0 20px rgba(99,102,241,0.2)" }}
-              >
-                YES, IT'S ME →
+              <button onClick={() => setPopup("code")}
+                className="w-full bg-[#6366f1] hover:bg-[#5254cc] text-white text-sm font-semibold py-3 rounded-xl transition-all duration-200">
+                Yes, it's me →
               </button>
-              <button
-                onClick={() => setPopup("no")}
-                className="w-full font-lab tracking-widest text-sm py-3 rounded-2xl transition text-gray-500 hover:text-white"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
-              >
-                No, I'm just looking~
+              <button onClick={() => setPopup("no")}
+                className="w-full text-sm py-3 rounded-xl transition-all duration-200 text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+                No, I'm just looking
               </button>
             </div>
           </motion.div>
         )}
 
-        {/* ── POPUP: No button response ── */}
         {popup === "no" && (
           <motion.div key="no"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(99,102,241,0.2)",
-              boxShadow: "0 0 40px rgba(99,102,241,0.1)",
-            }}
+            className={`${modalBase} border-lab-border dark:border-lab-dark-border`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaCurious} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5 float"
-              style={{ border: "2px solid rgba(99,102,241,0.4)" }}
+            <motion.img src={xenaCurious} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-lab-border dark:border-lab-dark-border"
               initial={{ scale: 0.8 }} animate={{ scale: 1 }}
             />
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// UNDERSTOOD~</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3">
-              Didn't think so~ 😌
-            </h2>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              No worries! Feel free to look around the showcase. These files are safe with me~ 🐾
+            <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-3">Understood</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3">Didn't think so!</h2>
+            <p className="text-lab-muted text-sm leading-relaxed">
+              No worries! Feel free to look around the showcase. These files are safe with me.
             </p>
             <motion.div
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
+              initial={{ opacity: 1 }} animate={{ opacity: 0 }}
               transition={{ delay: 3, duration: 0.5 }}
               onAnimationComplete={onClose}
             />
-            <div className="mt-4 w-full rounded-full h-0.5 overflow-hidden"
-              style={{ background: "rgba(99,102,241,0.1)" }}>
+            <div className="mt-4 w-full rounded-full h-1 bg-lab-border dark:bg-lab-dark-border overflow-hidden">
               <motion.div
-                className="h-full rounded-full"
-                style={{ background: "rgba(99,102,241,0.5)" }}
+                className="h-full rounded-full bg-[#6366f1]"
                 initial={{ width: "100%" }}
                 animate={{ width: "0%" }}
                 transition={{ duration: 3, ease: "linear" }}
@@ -239,57 +199,44 @@ function DownloadFlow({ project, onClose }) {
           </motion.div>
         )}
 
-        {/* ── POPUP 2: Code Input ── */}
         {popup === "code" && (
           <motion.div key="code"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: -20 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(99,102,241,0.25)",
-              boxShadow: "0 0 60px rgba(99,102,241,0.15)",
-            }}
+            className={`${modalBase} border-lab-border dark:border-lab-dark-border`}
             onClick={(e) => e.stopPropagation()}
           >
             {loading ? (
-              <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest py-10">// LOADING...</p>
+              <div className="py-10">
+                <img src={xenaLoading} className="w-10 h-10 rounded-full mx-auto mb-3 animate-pulse" />
+                <p className="text-sm text-lab-muted">Loading...</p>
+              </div>
             ) : (
               <>
-                <motion.img
-                  src={xenaCurious} alt="XENA"
-                  className="w-20 h-20 rounded-full mx-auto mb-5 float"
-                  style={{ border: "2px solid rgba(99,102,241,0.5)", boxShadow: "0 0 20px rgba(99,102,241,0.25)" }}
+                <motion.img src={xenaCurious} alt="XENA"
+                  className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-[#6366f1]/30"
                   animate={{ y: [-3, 3, -3] }}
                   transition={{ repeat: Infinity, duration: 2 }}
                 />
-                <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// PROVE IT THEN~</p>
-                <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-2">
-                  Okay okay~ prove it! 😏
-                </h2>
-                <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                  Give me the secret delivery code and I'll let you through~ Don't even think about guessing!
+                <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-3">Prove It</p>
+                <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-2">Okay, prove it!</h2>
+                <p className="text-lab-muted text-sm leading-relaxed mb-6">
+                  Give me the secret delivery code and I'll let you through. Don't even think about guessing!
                 </p>
-
-                {/* Code boxes */}
                 <div className="flex items-center justify-center gap-3 mb-4">
                   {[0, 1, 2, 3].map(i => (
                     <div key={i}
-                      className="w-14 h-16 rounded-2xl flex items-center justify-center font-lab text-3xl font-bold transition-all"
-                      style={{
-                        background: code[i] ? "rgba(99,102,241,0.2)" : "rgba(255,255,255,0.04)",
-                        border: `2px solid ${code[i] ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.08)"}`,
-                        color: "#fff",
-                        boxShadow: code[i] ? "0 0 12px rgba(99,102,241,0.2)" : "none",
-                      }}>
+                      className={`w-14 h-16 rounded-xl flex items-center justify-center text-3xl font-bold transition-all border-2 ${
+                        code[i]
+                          ? "bg-[#6366f1]/10 border-[#6366f1]/50 text-lab-text dark:text-lab-dark-text"
+                          : "bg-lab-bg dark:bg-lab-dark-bg border-lab-border dark:border-lab-dark-border text-lab-text dark:text-lab-dark-text"
+                      }`}>
                       {code[i] || ""}
                     </div>
                   ))}
                 </div>
-
-                {/* Hidden input */}
                 <input
                   autoFocus
                   value={code}
@@ -298,28 +245,21 @@ function DownloadFlow({ project, onClose }) {
                   className="opacity-0 absolute w-0 h-0"
                   maxLength={4}
                 />
-
-                {/* Visible tap area */}
                 <button
                   onClick={() => document.querySelector('input[maxlength="4"]')?.focus()}
-                  className="w-full font-mono-lab text-gray-600 text-xs tracking-widest mb-5 py-2"
-                >
-                  // tap here then type your code
+                  className="w-full text-lab-muted text-xs mb-5 py-2 bg-transparent border-none cursor-pointer">
+                  Tap here then type your code
                 </button>
-
                 <div className="flex gap-2">
                   <button onClick={onClose}
-                    className="flex-1 font-lab tracking-widest text-sm py-3 rounded-2xl transition text-gray-500 hover:text-white"
-                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-                    CANCEL
+                    className="flex-1 text-sm py-3 rounded-xl transition-all duration-200 text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+                    Cancel
                   </button>
                   <button
                     onClick={handleCodeSubmit}
                     disabled={code.length !== 4}
-                    className="flex-1 font-lab tracking-widest text-sm font-semibold py-3 rounded-2xl transition text-white disabled:opacity-40"
-                    style={{ background: "rgba(99,102,241,0.8)", boxShadow: code.length === 4 ? "0 0 16px rgba(99,102,241,0.25)" : "none" }}
-                  >
-                    CONFIRM →
+                    className="flex-1 bg-[#6366f1] hover:bg-[#5254cc] disabled:opacity-40 text-white text-sm font-semibold py-3 rounded-xl transition-all duration-200">
+                    Confirm →
                   </button>
                 </div>
               </>
@@ -327,161 +267,118 @@ function DownloadFlow({ project, onClose }) {
           </motion.div>
         )}
 
-        {/* ── POPUP 3a: Wrong Code ── */}
         {popup === "wrong" && (
           <motion.div key="wrong"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(248,113,113,0.2)",
-              boxShadow: "0 0 40px rgba(248,113,113,0.08)",
-            }}
+            className={`${modalBase} border-red-200 dark:border-red-500/20`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaShocked} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5"
-              style={{ border: "2px solid rgba(248,113,113,0.4)" }}
+            <motion.img src={xenaShocked} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-red-300 dark:border-red-500/40"
               animate={{ rotate: [0, -10, 10, -10, 10, 0] }}
               transition={{ duration: 0.5 }}
             />
-            <p className="font-mono-lab text-red-400 text-xs tracking-widest mb-3">// WRONG CODE~</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3">
-              {wrongCount >= 3
-                ? "HAHAHA~ seriously?! 😂"
-                : "Nope~ not even close! 😂"}
+            <p className="text-xs font-semibold text-red-500 uppercase tracking-wider mb-3">Wrong Code</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3">
+              {wrongCount >= 3 ? "Seriously?!" : "Nope, not even close!"}
             </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+            <p className="text-lab-muted text-sm leading-relaxed mb-6">
               {wrongCount >= 3
-                ? "You've tried so many times~ Are you sure you're supposed to be here? Ask Master Kaizo for the code! 🐾"
-                : "That's not it! Did you maybe mix up the numbers? Go ask for the right code~ I'll be watching! 👀"}
+                ? "You've tried so many times. Are you sure you're supposed to be here? Ask Master Kaizo for the code!"
+                : "That's not it! Did you maybe mix up the numbers? Go ask for the right code — I'll be watching!"}
             </p>
             <div className="flex gap-2">
               <button onClick={onClose}
-                className="flex-1 font-lab tracking-widest text-sm py-3 rounded-2xl transition text-gray-500 hover:text-white"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-                CLOSE
+                className="flex-1 text-sm py-3 rounded-xl transition-all duration-200 text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+                Close
               </button>
               <button onClick={() => setPopup("code")}
-                className="flex-1 font-lab tracking-widest text-sm font-semibold py-3 rounded-2xl transition text-white"
-                style={{ background: "rgba(99,102,241,0.8)" }}>
-                TRY AGAIN →
+                className="flex-1 bg-[#6366f1] hover:bg-[#5254cc] text-white text-sm font-semibold py-3 rounded-xl transition-all duration-200">
+                Try Again →
               </button>
             </div>
           </motion.div>
         )}
 
-        {/* ── POPUP 3b: Correct — Client ── */}
         {popup === "correct" && (
           <motion.div key="correct"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(74,222,128,0.25)",
-              boxShadow: "0 0 60px rgba(74,222,128,0.12)",
-            }}
+            className={`${modalBase} border-green-200 dark:border-green-500/20`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaParty} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5 float"
-              style={{ border: "2px solid rgba(74,222,128,0.5)", boxShadow: "0 0 24px rgba(74,222,128,0.3)" }}
+            <motion.img src={xenaParty} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-green-300 dark:border-green-500/40"
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ repeat: Infinity, duration: 1.5 }}
             />
-            <p className="font-mono-lab text-green-400 text-xs tracking-widest mb-3">// ACCESS GRANTED~</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3">
-              YESSS~ Welcome! 🎉
-            </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              Identity confirmed~ Your files are downloading right now! Save them somewhere safe — these are yours forever! 💚🐾
+            <p className="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wider mb-3">Access Granted</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3">Welcome! Your files are downloading.</h2>
+            <p className="text-lab-muted text-sm leading-relaxed mb-6">
+              Identity confirmed. Save them somewhere safe — these are yours forever!
             </p>
             <button onClick={onClose}
-              className="w-full font-lab tracking-widest text-sm font-semibold py-3.5 rounded-2xl transition text-white"
-              style={{ background: "rgba(74,222,128,0.25)", border: "1px solid rgba(74,222,128,0.35)" }}>
-              THANK YOU XENA~ 🐾
+              className="w-full text-sm font-semibold py-3 rounded-xl transition-all duration-200 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20">
+              Thank you!
             </button>
           </motion.div>
         )}
 
-        {/* ── POPUP 3c: Master Code ── */}
         {popup === "master" && (
           <motion.div key="master"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(245,158,11,0.3)",
-              boxShadow: "0 0 60px rgba(245,158,11,0.12)",
-            }}
+            className={`${modalBase} border-amber-200 dark:border-amber-500/20`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaSurprised} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5"
-              style={{ border: "2px solid rgba(245,158,11,0.5)", boxShadow: "0 0 24px rgba(245,158,11,0.3)" }}
+            <motion.img src={xenaSurprised} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-amber-300 dark:border-amber-500/40"
               animate={{ rotate: [-5, 5, -5, 5, 0] }}
               transition={{ duration: 0.6 }}
             />
-            <p className="font-mono-lab text-yellow-400 text-xs tracking-widest mb-3">// MASTER ACCESS~</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3">
-              M-Master Kaizo?! 😱
-            </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              O-oh!! I'm so sorry for being suspicious earlier~ Please forgive me! 🙈 Your files are downloading right away! I'll be more careful next time, I promise~ 🐾
+            <p className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-3">Master Access</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3">Master Kaizo?!</h2>
+            <p className="text-lab-muted text-sm leading-relaxed mb-6">
+              Sorry for being suspicious! Your files are downloading right away.
             </p>
             <button onClick={onClose}
-              className="w-full font-lab tracking-widest text-sm font-semibold py-3.5 rounded-2xl transition text-white"
-              style={{ background: "rgba(245,158,11,0.25)", border: "1px solid rgba(245,158,11,0.35)" }}>
-              IT'S FINE XENA~ 😄
+              className="w-full text-sm font-semibold py-3 rounded-xl transition-all duration-200 text-amber-500 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+              It's fine!
             </button>
           </motion.div>
         )}
 
-        {/* ── POPUP 3d: Member Code ── */}
         {popup === "member" && detectedMember && (
           <motion.div key="member"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 260 }}
-            className="w-full max-w-sm rounded-3xl p-8 text-center"
-            style={{
-              background: "rgba(10,10,20,0.99)",
-              border: "1px solid rgba(99,102,241,0.3)",
-              boxShadow: "0 0 60px rgba(99,102,241,0.15)",
-            }}
+            className={`${modalBase} border-[#6366f1]/20`}
             onClick={(e) => e.stopPropagation()}
           >
-            <motion.img
-              src={xenaSerious} alt="XENA"
-              className="w-20 h-20 rounded-full mx-auto mb-5 float"
-              style={{ border: "2px solid rgba(99,102,241,0.5)", boxShadow: "0 0 24px rgba(99,102,241,0.3)" }}
+            <motion.img src={xenaSerious} alt="XENA"
+              className="w-20 h-20 rounded-full mx-auto mb-5 border-2 border-[#6366f1]/30"
               animate={{ y: [-3, 3, -3] }}
               transition={{ repeat: Infinity, duration: 2 }}
             />
-            <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// TEAM ACCESS~</p>
-            <h2 className="font-lab text-xl font-bold text-white tracking-wide mb-3">
-              Oh~ it's {detectedMember.name}! 👀
+            <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider mb-3">Team Access</p>
+            <h2 className="text-xl font-bold text-lab-text dark:text-lab-dark-text mb-3">
+              Oh, it's {detectedMember.name}!
             </h2>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              Sneaking around the files, are we? 😏 Your files are downloading~ By the way, don't forget about your ranking — Master Kaizo is watching! Keep up the good work~ 🐾
+            <p className="text-lab-muted text-sm leading-relaxed mb-6">
+              Sneaking around the files? Your files are downloading. Keep up the good work — Master Kaizo is watching!
             </p>
             <button onClick={onClose}
-              className="w-full font-lab tracking-widest text-sm font-semibold py-3.5 rounded-2xl transition text-white"
-              style={{ background: "rgba(99,102,241,0.8)", boxShadow: "0 0 16px rgba(99,102,241,0.2)" }}>
-              GOT IT XENA~ 😄
+              className="w-full bg-[#6366f1] hover:bg-[#5254cc] text-white text-sm font-semibold py-3 rounded-xl transition-all duration-200">
+              Got it!
             </button>
           </motion.div>
         )}
@@ -498,12 +395,34 @@ function InfoBlock({ label, children, delay = 0 }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay }}
-      className="w-full rounded-2xl px-6 py-5"
-      style={{ background: "rgba(10,10,20,0.8)", border: "1px solid rgba(99,102,241,0.12)" }}
+      className="w-full rounded-2xl px-5 py-4 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border"
     >
-      <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-2">{label}</p>
+      <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-2">{label}</p>
       {children}
     </motion.div>
+  )
+}
+
+// ─── Team Member Card ─────────────────────────────────────────────────────────
+function TeamMemberCard({ name, members }) {
+  // Try to find this member in the loaded team list (to get pfp)
+  const memberData = members.find(m =>
+    m.name?.toLowerCase() === name?.toLowerCase()
+  )
+  const pfp = memberData?.pfp || memberData?.avatar || null
+
+  return (
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border">
+      {pfp ? (
+        <img src={pfp} alt={name}
+          className="w-8 h-8 rounded-full object-cover border border-lab-border dark:border-lab-dark-border flex-shrink-0" />
+      ) : (
+        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#6366f1]/15 text-[#6366f1] text-xs font-bold flex-shrink-0">
+          {name?.[0]?.toUpperCase()}
+        </div>
+      )}
+      <span className="text-lab-text dark:text-lab-dark-text text-xs font-medium">{name}</span>
+    </div>
   )
 }
 
@@ -516,6 +435,7 @@ export default function ProjectPresentation() {
   const [notFound, setNotFound] = useState(false)
   const [showDownload, setShowDownload] = useState(false)
   const [review, setReview] = useState(null)
+  const [teamMembers, setTeamMembers] = useState([])
 
   useEffect(() => { fetchProject() }, [id])
 
@@ -536,29 +456,34 @@ export default function ProjectPresentation() {
     } catch (err) {
       console.warn("Review fetch silently failed", err)
     }
+    // Fetch team members to get pfp data
+    try {
+      const teamSnap = await getDocs(collection(db, "team"))
+      setTeamMembers(teamSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+    } catch (err) {
+      console.warn("Team fetch silently failed", err)
+    }
   }
 
   if (loading) return (
-    <div className="min-h-screen grid-bg flex items-center justify-center">
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg flex items-center justify-center">
       <div className="text-center">
-        <img src={xenaLoading} className="w-16 h-16 rounded-full mx-auto mb-4 float"
-          style={{ border: "2px solid rgba(99,102,241,0.6)" }} />
-        <p className="font-mono-lab text-[#6366f1] text-sm tracking-widest">// LOADING PROJECT...</p>
+        <img src={xenaLoading} className="w-16 h-16 rounded-full mx-auto mb-4 animate-pulse" />
+        <p className="text-sm text-lab-muted">Loading project...</p>
       </div>
     </div>
   )
 
   if (notFound) return (
-    <div className="min-h-screen grid-bg flex flex-col items-center justify-center text-center px-6">
-      <img src={xenaWorried} alt="XENA" className="w-24 h-24 rounded-full mx-auto mb-6 float"
-        style={{ border: "2px solid rgba(99,102,241,0.6)", boxShadow: "0 0 40px rgba(99,102,241,0.3)" }} />
-      <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-3">// NOT FOUND</p>
-      <h2 className="font-lab text-3xl font-bold text-white mb-2 tracking-wide">Project not found~</h2>
-      <p className="text-gray-500 text-sm mb-8">This project doesn't exist or was removed. 🐾</p>
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg flex flex-col items-center justify-center text-center px-6">
+      <img src={xenaWorried} alt="XENA"
+        className="w-24 h-24 rounded-full mx-auto mb-6 border-2 border-lab-border dark:border-lab-dark-border" />
+      <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-3">Not Found</p>
+      <h2 className="text-2xl font-bold text-lab-text dark:text-lab-dark-text mb-2">Project not found</h2>
+      <p className="text-lab-muted text-sm mb-8">This project doesn't exist or was removed.</p>
       <button onClick={() => navigate("/showcase")}
-        className="font-lab tracking-widest text-sm px-6 py-3 rounded-xl text-white transition"
-        style={{ background: "rgba(99,102,241,0.8)" }}>
-        ← BACK TO SHOWCASE
+        className="bg-[#6366f1] hover:bg-[#5254cc] text-white text-sm font-semibold px-6 py-3 rounded-xl transition-all duration-200 flex items-center gap-2">
+        <ArrowLeft size={14} /> Back to Showcase
       </button>
     </div>
   )
@@ -570,221 +495,104 @@ export default function ProjectPresentation() {
     : null
 
   const linkLabel =
-    project.linkType === "web"    ? "🌐 VISIT LIVE SITE" :
-    project.linkType === "video"  ? "🎬 WATCH VIDEO" :
-    project.linkType === "design" ? "🎨 VIEW DESIGN" : null
+    project.linkType === "web"    ? "Visit Live Site" :
+    project.linkType === "video"  ? "Watch Video" :
+    project.linkType === "design" ? "View Design" : null
 
   return (
-    <div className="min-h-screen grid-bg px-4 sm:px-8 py-10 relative">
-      <div className="scan-line fixed inset-0 pointer-events-none h-40 w-full" />
+    <div className="min-h-screen bg-lab-bg dark:bg-lab-dark-bg px-4 sm:px-8 py-8 relative">
 
       {/* Back button */}
       <motion.button
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         onClick={() => navigate("/showcase")}
-        className="font-mono-lab text-gray-500 hover:text-white text-xs tracking-widest px-4 py-2 rounded-xl transition mb-8 inline-flex items-center gap-2"
-        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+        className="flex items-center gap-2 text-sm text-lab-muted hover:text-lab-text dark:hover:text-lab-dark-text px-4 py-2 rounded-xl transition-all duration-200 mb-6 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border"
       >
-        ← SHOWCASE
+        <ArrowLeft size={14} /> Showcase
       </motion.button>
 
-      {/* Main layout */}
-      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-8 items-start">
+      {/* ── TWO COLUMN LAYOUT ── */}
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-5 items-start">
 
-        {/* ── LEFT SIDE ── */}
-        <div className="w-full lg:w-[420px] flex-shrink-0 flex flex-col gap-4">
+        {/* ══ LEFT COLUMN — thumbnail + XENA + review ══ */}
+        <div className="flex flex-col gap-4">
 
           {/* Thumbnail */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full rounded-2xl overflow-hidden"
-            style={{ border: "1px solid rgba(99,102,241,0.15)" }}
+            className="w-full rounded-2xl overflow-hidden border border-lab-border dark:border-lab-dark-border"
           >
             {project.thumbnail ? (
               <img src={project.thumbnail} alt={project.title}
-                className="w-full object-cover" style={{ maxHeight: "300px" }} />
+                className="w-full object-cover max-h-72" />
             ) : (
-              <div className="w-full h-56 flex items-center justify-center"
-                style={{ background: "linear-gradient(135deg, rgba(99,102,241,0.15), rgba(10,10,20,1))" }}>
-                <span className="text-5xl opacity-30">{getProjectIcon(project.type)}</span>
+              <div className="w-full h-52 flex items-center justify-center bg-white dark:bg-lab-dark-card">
+                <span className="text-5xl opacity-20">{getProjectIcon(project.type)}</span>
               </div>
             )}
           </motion.div>
 
-          {/* Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="flex gap-3"
-          >
-            {project.linkUrl && linkLabel && (
-              <a href={project.linkUrl} target="_blank" rel="noopener noreferrer"
-                className="flex-1 font-lab tracking-widest text-sm font-semibold py-3 rounded-2xl transition text-white text-center"
-                style={{
-                  background: "rgba(99,102,241,0.8)",
-                  border: "1px solid rgba(99,102,241,0.5)",
-                  boxShadow: "0 0 20px rgba(99,102,241,0.2)",
-                }}>
-                {linkLabel}
-              </a>
-            )}
-            {project.driveUrl && (
-              <button
-                onClick={() => setShowDownload(true)}
-                className="flex-1 font-lab tracking-widest text-sm font-semibold py-3 rounded-2xl transition text-white"
-                style={{
-                  background: "rgba(74,222,128,0.15)",
-                  border: "1px solid rgba(74,222,128,0.3)",
-                  boxShadow: "0 0 16px rgba(74,222,128,0.08)",
-                }}
-              >
-                ⬇ GET FILES
-              </button>
-            )}
-          </motion.div>
+          {/* Action buttons */}
+          {(project.linkUrl || project.driveUrl) && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 }}
+              className="flex gap-3"
+            >
+              {project.linkUrl && linkLabel && (
+                <a href={project.linkUrl} target="_blank" rel="noopener noreferrer"
+                  className="flex-1 bg-[#6366f1] hover:bg-[#5254cc] text-white text-sm font-semibold py-2.5 rounded-xl transition-all duration-200 text-center flex items-center justify-center gap-2">
+                  <ExternalLink size={13} /> {linkLabel}
+                </a>
+              )}
+              {project.driveUrl && (
+                <button
+                  onClick={() => setShowDownload(true)}
+                  className="flex-1 text-sm font-semibold py-2.5 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 hover:border-green-400 dark:hover:border-green-500/40">
+                  <Download size={13} /> Get Files
+                </button>
+              )}
+            </motion.div>
+          )}
 
           {/* XENA message */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="flex items-start gap-3 px-4 py-4 rounded-2xl"
-            style={{ background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.12)" }}
+            transition={{ delay: 0.1 }}
+            className="flex items-start gap-3 px-4 py-4 rounded-2xl bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border"
           >
-            <img src={xenaCelebrate} alt="XENA" className="w-10 h-10 rounded-full float flex-shrink-0"
-              style={{ border: "1px solid rgba(99,102,241,0.4)" }} />
+            <img src={xenaCelebrate} alt="XENA"
+              className="w-9 h-9 rounded-full flex-shrink-0 border border-[#6366f1]/20" />
             <div>
-              <p className="font-mono-lab text-[#6366f1] text-xs tracking-widest mb-1">// XENA SAYS</p>
-              <p className="text-gray-400 text-xs leading-relaxed">
-                This project was completed with care and delivered with love~ We're proud of this one! 🐾
-                {completedDate && (
-                  <span className="block mt-1 text-gray-600">Completed {completedDate}</span>
-                )}
+              <p className="text-xs font-semibold text-[#6366f1] uppercase tracking-wider mb-1">XENA says</p>
+              <p className="text-lab-muted text-xs leading-relaxed">
+                This project was completed with care and delivered with love. We're proud of this one!
+                {completedDate && <span className="block mt-0.5">Completed {completedDate}</span>}
               </p>
             </div>
           </motion.div>
-        </div>
 
-        {/* ── RIGHT SIDE ── */}
-        <div className="flex-1 flex flex-col gap-4">
-          <InfoBlock label="// PROJECT" delay={0.1}>
-            <div className="flex items-center gap-3 mb-1">
-              <span className="text-2xl" style={{ textShadow: "0 0 12px rgba(99,102,241,0.5)" }}>
-                {getProjectIcon(project.type)}
-              </span>
-              <h1 className="font-lab text-2xl sm:text-3xl font-bold text-white tracking-wide leading-tight">
-                {project.title}
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap mt-2">
-              <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-gray-400"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                {project.type}
-              </span>
-              <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-[#6366f1]"
-                style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.2)" }}>
-                #{String(project.tag).padStart(3, "0")}
-              </span>
-              <span className="font-mono-lab text-xs px-2.5 py-1 rounded-lg text-green-400"
-                style={{ background: "rgba(74,222,128,0.08)", border: "1px solid rgba(74,222,128,0.2)" }}>
-                COMPLETED ✓
-              </span>
-              {project.price && (
-                <span className="font-lab text-green-400 font-bold ml-auto">{project.price}</span>
-              )}
-            </div>
-          </InfoBlock>
-
-          {project.process && (
-            <InfoBlock label="// HOW IT WAS DONE" delay={0.15}>
-              <p className="text-gray-300 leading-relaxed text-sm">{project.process}</p>
-            </InfoBlock>
-          )}
-
-          {project.description && (
-            <InfoBlock label="// PROJECT BRIEF" delay={0.2}>
-              <p className="text-gray-300 leading-relaxed text-sm">{project.description}</p>
-            </InfoBlock>
-          )}
-
-          {project.deliverables && (
-            <InfoBlock label="// DELIVERABLES" delay={0.22}>
-              <p className="text-gray-300 leading-relaxed text-sm">{project.deliverables}</p>
-            </InfoBlock>
-          )}
-
-          {project.tools?.length > 0 && (
-            <InfoBlock label="// TOOLS USED" delay={0.25}>
-              <div className="flex gap-2 flex-wrap">
-                {project.tools.map(t => (
-                  <span key={t} className="font-mono-lab text-sm px-3 py-1.5 rounded-xl text-white"
-                    style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.22)" }}>
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </InfoBlock>
-          )}
-
-          {project.assignedTo?.length > 0 && (
-            <InfoBlock label="// TEAM" delay={0.28}>
-              <div className="flex gap-3 flex-wrap">
-                {project.assignedTo.map((name, i) => (
-                  <div key={i} className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                    style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)" }}>
-                    <div className="w-7 h-7 rounded-full flex items-center justify-center font-lab text-white text-sm font-bold"
-                      style={{ background: "rgba(99,102,241,0.3)" }}>
-                      {name[0]}
-                    </div>
-                    <span className="font-lab text-white text-sm tracking-wide">{name}</span>
-                  </div>
-                ))}
-              </div>
-            </InfoBlock>
-          )}
-
-          {(project.clientName || project.clientContact) && (
-            <InfoBlock label="// CLIENT" delay={0.3}>
-              {project.clientName && (
-                <p className="font-lab text-white font-bold tracking-wide mb-1">{project.clientName}</p>
-              )}
-              {project.clientContact && (
-                <p className="font-mono-lab text-gray-500 text-xs leading-relaxed">{project.clientContact}</p>
-              )}
-            </InfoBlock>
-          )}
-
-          {project.timeline && (
-            <InfoBlock label="// TIMELINE" delay={0.32}>
-              <p className="font-lab text-white font-bold">{project.timeline}</p>
-            </InfoBlock>
-          )}
-
-          {/* Client Review Block */}
+          {/* Client Review */}
           {review && (
-            <InfoBlock label="// CLIENT REVIEW" delay={0.35}>
-              <div className="flex items-center gap-1 mb-3">
+            <InfoBlock label="Client Review" delay={0.15}>
+              <div className="flex items-center gap-1 mb-2">
                 {[1,2,3,4,5].map(s => (
-                  <span key={s} className="text-lg"
-                    style={{ color: s <= review.rating ? "#eab308" : "#1f2937" }}>★</span>
+                  <Star key={s} size={14}
+                    className={s <= review.rating ? "text-amber-400 fill-amber-400" : "text-lab-border dark:text-lab-dark-border"} />
                 ))}
-                <span className="font-mono-lab text-xs text-gray-600 ml-2 tracking-widest">
-                  {review.rating}/5
-                </span>
+                <span className="text-xs text-lab-muted ml-1">{review.rating}/5</span>
               </div>
-              <p className="text-gray-300 text-sm leading-relaxed italic mb-3">
-                "{review.review}"
-              </p>
+              <p className="text-lab-muted text-xs leading-relaxed italic mb-3">"{review.review}"</p>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center font-lab text-white text-xs font-bold"
-                  style={{ background: "rgba(99,102,241,0.3)" }}>
+                <div className="w-6 h-6 rounded-full flex items-center justify-center bg-[#6366f1]/15 text-[#6366f1] text-xs font-bold">
                   {review.clientName?.[0]}
                 </div>
-                <p className="font-lab text-white text-sm tracking-wide">{review.clientName}</p>
-                <span className="font-mono-lab text-gray-600 text-xs ml-auto">
+                <p className="text-lab-text dark:text-lab-dark-text text-xs font-medium">{review.clientName}</p>
+                <span className="text-lab-muted text-xs ml-auto">
                   {review.createdAt ? new Date(review.createdAt).toLocaleDateString("en-GB", {
                     day: "numeric", month: "short", year: "numeric"
                   }) : ""}
@@ -793,21 +601,116 @@ export default function ProjectPresentation() {
             </InfoBlock>
           )}
         </div>
+
+        {/* ══ RIGHT COLUMN — all info ══ */}
+        <div className="flex flex-col gap-4">
+
+          {/* Project header */}
+          <InfoBlock label="Project" delay={0.08}>
+            <div className="flex items-center gap-3 mb-3">
+              <span className="text-2xl">{getProjectIcon(project.type)}</span>
+              <h1 className="text-xl sm:text-2xl font-bold text-lab-text dark:text-lab-dark-text leading-tight">
+                {project.title}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/15 border border-[#6366f1]/20 px-2.5 py-1 rounded-full text-xs font-medium">
+                {project.type}
+              </span>
+              <span className="text-lab-muted bg-lab-bg dark:bg-lab-dark-bg border border-lab-border dark:border-lab-dark-border px-2.5 py-1 rounded-full text-xs font-medium">
+                #{String(project.tag).padStart(3, "0")}
+              </span>
+              <span className="text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                <Check size={10} /> Completed
+              </span>
+            </div>
+          </InfoBlock>
+
+          {/* How it was done */}
+          {project.process && (
+            <InfoBlock label="How It Was Done" delay={0.12}>
+              <p className="text-lab-muted leading-relaxed text-sm">{project.process}</p>
+            </InfoBlock>
+          )}
+
+          {/* Project Brief */}
+          {project.description && (
+            <InfoBlock label="Project Brief" delay={0.15}>
+              <p className="text-lab-muted leading-relaxed text-sm">{project.description}</p>
+            </InfoBlock>
+          )}
+
+          {/* Deliverables */}
+          {project.deliverables && (
+            <InfoBlock label="Deliverables" delay={0.18}>
+              <p className="text-lab-muted leading-relaxed text-sm">{project.deliverables}</p>
+            </InfoBlock>
+          )}
+
+          {/* Tools */}
+          {project.tools?.length > 0 && (
+            <InfoBlock label="Tools Used" delay={0.2}>
+              <div className="flex gap-2 flex-wrap">
+                {project.tools.map(t => (
+                  <span key={t}
+                    className="text-[#6366f1] bg-[#6366f1]/8 dark:bg-[#6366f1]/15 border border-[#6366f1]/20 px-2.5 py-1 rounded-full text-xs font-medium">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </InfoBlock>
+          )}
+
+          {/* Client + Timeline side by side */}
+          {(project.clientName || project.timeline) && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.22 }}
+              className="grid grid-cols-2 gap-4"
+            >
+              {project.clientName && (
+                <div className="rounded-2xl px-5 py-4 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border">
+                  <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-2">Client</p>
+                  <p className="text-lab-text dark:text-lab-dark-text font-semibold text-sm">{project.clientName}</p>
+                  {project.clientContact && (
+                    <p className="text-lab-muted text-xs mt-0.5">{project.clientContact}</p>
+                  )}
+                </div>
+              )}
+              {project.timeline && (
+                <div className="rounded-2xl px-5 py-4 bg-white dark:bg-lab-dark-card border border-lab-border dark:border-lab-dark-border">
+                  <p className="text-xs font-semibold text-lab-muted uppercase tracking-wider mb-2">Timeline</p>
+                  <p className="text-lab-text dark:text-lab-dark-text font-semibold text-sm">{project.timeline}</p>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* Team with pfp */}
+          {project.assignedTo?.length > 0 && (
+            <InfoBlock label="Team" delay={0.25}>
+              <div className="flex gap-3 flex-wrap">
+                {project.assignedTo.map((name, i) => (
+                  <TeamMemberCard key={i} name={name} members={teamMembers} />
+                ))}
+              </div>
+            </InfoBlock>
+          )}
+
+        </div>
       </div>
 
-      {/* Download popup flow */}
+      {/* Download popup */}
       <AnimatePresence>
         {showDownload && (
-          <DownloadFlow
-            project={project}
-            onClose={() => setShowDownload(false)}
-          />
+          <DownloadFlow project={project} onClose={() => setShowDownload(false)} />
         )}
       </AnimatePresence>
 
       <XenaGuide
         mood="celebrate"
-        message="This is the finished work~ 🐾"
+        message="This is the finished work."
         detail="Everything about this project is presented here — how it was made, what tools were used, and how to get your files!"
       />
     </div>
